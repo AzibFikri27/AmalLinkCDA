@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import type { ConfirmationEmailStatus, Program, ProgramQuestion } from '../types/program';
+import type { ConfirmationEmailStatus, PaymentProofInfo, Program, ProgramQuestion } from '../types/program';
 import {
   fetchProgramById,
   fetchProgramQuestions,
@@ -8,9 +8,17 @@ import {
   submitRegistration,
 } from '../services/programService';
 import { sendConfirmationEmail } from '../services/emailService';
+import { uploadPaymentProof, validateProofFile } from '../services/paymentProofService';
 import { isProgramCompleted } from '../components/ProgramCard';
 
 const EXTERNAL_URL = /^https:\/\/[^\s]+\.[^\s]+$/i;
+
+type ProofStatus = 'idle' | 'uploading' | 'uploaded' | 'error';
+
+function formatFileSize(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
 
 function hasValidUrl(value?: string): value is string {
   return Boolean(value) && EXTERNAL_URL.test(value as string);
@@ -39,11 +47,24 @@ export function RegisterPage() {
   const [previewing, setPreviewing] = useState(false);
   const [previewingQr, setPreviewingQr] = useState(false);
   const [hasPaid, setHasPaid] = useState(false);
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [proofStatus, setProofStatus] = useState<ProofStatus>('idle');
+  const [proofInfo, setProofInfo] = useState<PaymentProofInfo | null>(null);
+  const [proofError, setProofError] = useState<string | null>(null);
+  const proofInputRef = useRef<HTMLInputElement>(null);
+  const isMountedRef = useRef(true);
   const previewDialogRef = useRef<HTMLDivElement>(null);
   const previewOpenButtonRef = useRef<HTMLButtonElement>(null);
   const qrDialogRef = useRef<HTMLDivElement>(null);
   const qrOpenButtonRef = useRef<HTMLButtonElement>(null);
   const successHeadingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -64,6 +85,11 @@ export function RegisterPage() {
     setIsSuccess(false);
     setEmailStatus(null);
     setHasPaid(false);
+    setProofFile(null);
+    setProofStatus('idle');
+    setProofInfo(null);
+    setProofError(null);
+    if (proofInputRef.current) proofInputRef.current.value = '';
     setPreviewingQr(false);
 
     fetchProgramById(programId)
@@ -192,9 +218,75 @@ export function RegisterPage() {
     setAnswers((previous) => ({ ...previous, [questionId]: value }));
   }
 
+  async function startProofUpload(file: File) {
+    if (!program) return;
+
+    const fileError = validateProofFile(file);
+    if (fileError) {
+      setProofFile(null);
+      setProofInfo(null);
+      setProofStatus('error');
+      setProofError(fileError);
+      return;
+    }
+
+    if (!fullName.trim()) {
+      setProofFile(file);
+      setProofInfo(null);
+      setProofStatus('error');
+      setProofError('Please enter your full name above before uploading your payment proof.');
+      return;
+    }
+
+    setProofFile(file);
+    setProofInfo(null);
+    setProofStatus('uploading');
+    setProofError(null);
+
+    const result = await uploadPaymentProof({
+      programId: program.id,
+      programTitle: program.title,
+      volunteerName: fullName.trim(),
+      file,
+    });
+
+    if (!isMountedRef.current) return;
+
+    if (!result.ok || !result.fileId || !result.webViewLink) {
+      setProofStatus('error');
+      setProofError(result.error || 'Could not upload payment proof. Please try again.');
+      return;
+    }
+
+    setProofInfo({
+      fileId: result.fileId,
+      webViewLink: result.webViewLink,
+      name: result.name || file.name,
+      mimeType: file.type,
+      sizeBytes: file.size,
+      uploadedAt: new Date().toISOString(),
+    });
+    setProofStatus('uploaded');
+    setProofError(null);
+  }
+
+  function handleProofChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (file) void startProofUpload(file);
+  }
+
+  function handleRemoveProof() {
+    setProofFile(null);
+    setProofInfo(null);
+    setProofStatus('idle');
+    setProofError(null);
+    if (proofInputRef.current) proofInputRef.current.value = '';
+  }
+
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (!program) return;
+    if (submitting || proofStatus === 'uploading') return;
 
     if (!fullName.trim()) {
       setSubmitError('Please enter your full name.');
@@ -241,6 +333,12 @@ export function RegisterPage() {
       return;
     }
 
+    if (program.paymentRequired === true && (proofStatus !== 'uploaded' || !proofInfo)) {
+      setSubmitError('Please upload your payment proof before submitting.');
+      document.getElementById('payment-proof')?.focus();
+      return;
+    }
+
     setSubmitting(true);
     setSubmitError(null);
     try {
@@ -254,6 +352,7 @@ export function RegisterPage() {
         guardianPhone,
         answers,
         paymentConfirmed: hasPaid ? 'yes' : 'no',
+        ...(program.paymentRequired === true && proofInfo ? { paymentProof: proofInfo } : {}),
       });
 
       const emailResult = await sendConfirmationEmail({
@@ -549,6 +648,78 @@ export function RegisterPage() {
                         : 'Tick this after paying. Registration cannot be submitted until you confirm.'}
                     </p>
                   </div>
+
+                  <div className="rounded-card border border-paper-edge bg-paper-deep p-4">
+                    <p className="text-sm font-medium text-ink">
+                      Payment proof <span className="text-burgundy" aria-hidden="true">*</span>
+                    </p>
+                    <p id="payment-proof-hint" className="mt-1 text-sm leading-6 text-ink-soft">
+                      Upload a screenshot or receipt of your payment (JPEG, PNG, WebP, or PDF, up to 3 MB).
+                      {' '}Enter your full name above before uploading, since it is used in the file name.
+                    </p>
+
+                    <input
+                      ref={proofInputRef}
+                      id="payment-proof"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,application/pdf"
+                      onChange={handleProofChange}
+                      disabled={proofStatus === 'uploading'}
+                      aria-describedby="payment-proof-hint payment-proof-status"
+                      className="mt-3 block min-h-11 w-full cursor-pointer rounded-control border border-paper-edge bg-white px-3 py-2.5 text-sm text-ink file:mr-3 file:min-h-9 file:cursor-pointer file:rounded-control file:border-0 file:bg-burgundy file:px-4 file:py-1.5 file:font-semibold file:text-white hover:file:bg-burgundy-deep disabled:opacity-60 motion-reduce:transition-none"
+                    />
+
+                    <div id="payment-proof-status" className="mt-3">
+                      {proofStatus === 'uploading' && (
+                        <p role="status" aria-live="polite" className="text-sm text-ink-soft">
+                          Uploading {proofFile?.name ?? 'file'}...
+                        </p>
+                      )}
+                      {proofStatus === 'uploaded' && proofInfo && (
+                        <div role="status" aria-live="polite" className="rounded-control border border-accent/25 bg-accent-wash px-3 py-3">
+                          <p className="break-words text-sm text-ink">
+                            Uploaded: <span className="font-semibold">{proofInfo.name}</span>{' '}
+                            <span className="text-ink-mute">({formatFileSize(proofInfo.sizeBytes)})</span>
+                          </p>
+                          <div className="mt-2 flex flex-wrap gap-3">
+                            <a
+                              href={proofInfo.webViewLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex min-h-11 items-center rounded-control font-semibold text-burgundy hover:underline"
+                            >
+                              View file
+                            </a>
+                            <button
+                              type="button"
+                              onClick={handleRemoveProof}
+                              className="inline-flex min-h-11 items-center rounded-control font-semibold text-ink transition-colors hover:text-burgundy"
+                            >
+                              Replace
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                      {proofStatus === 'error' && (
+                        <div role="alert" className="rounded-control border border-burgundy/30 bg-burgundy-wash px-3 py-3">
+                          <p className="break-words text-sm text-burgundy-deep">{proofError}</p>
+                          {proofFile && proofError !== 'Please enter your full name above before uploading your payment proof.' && (
+                            <button
+                              type="button"
+                              onClick={() => void startProofUpload(proofFile)}
+                              className="mt-2 inline-flex min-h-11 items-center rounded-control font-semibold text-burgundy hover:underline"
+                            >
+                              Retry upload
+                            </button>
+                          )}
+                          <p className="mt-2 text-sm text-ink-soft">
+                            Still having trouble? Contact the organiser and keep your receipt.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
                   <p id="payment-section-note" className="text-sm text-ink-mute">
                     Registration is confirmed only after payment. This form does not collect or confirm payments.
                   </p>
@@ -557,8 +728,13 @@ export function RegisterPage() {
 
               <div className="flex flex-col-reverse gap-3 border-t border-paper-edge pt-5 sm:flex-row sm:justify-end">
                 <Link to="/programs" className="inline-flex min-h-11 items-center justify-center rounded-control border border-paper-edge px-5 py-2.5 font-medium text-ink transition-colors hover:bg-paper-deep active:bg-paper-edge">Cancel</Link>
-                <button type="submit" disabled={submitting} className="flex min-h-11 items-center justify-center gap-2 rounded-control bg-burgundy px-6 py-2.5 font-medium text-white transition-colors hover:bg-burgundy-deep active:bg-burgundy-deep disabled:opacity-60">{submitting ? 'Submitting...' : 'Submit registration'}</button>
+                <button type="submit" disabled={submitting || proofStatus === 'uploading'} className="flex min-h-11 items-center justify-center gap-2 rounded-control bg-burgundy px-6 py-2.5 font-medium text-white transition-colors hover:bg-burgundy-deep active:bg-burgundy-deep disabled:opacity-60">{submitting ? 'Submitting...' : 'Submit registration'}</button>
               </div>
+              {program.paymentRequired && proofStatus === 'uploading' && (
+                <p role="status" aria-live="polite" className="text-right text-sm text-ink-mute">
+                  Submit is paused until your payment proof finishes uploading.
+                </p>
+              )}
             </form>
           )}
         </section>

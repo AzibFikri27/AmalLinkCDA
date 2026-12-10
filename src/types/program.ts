@@ -12,6 +12,7 @@ export interface Program {
   paymentQrDataUrl?: string;
   paymentInstructions?: string;
   whatsappGroupUrl?: string;
+  materialsDriveUrl?: string;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -28,6 +29,15 @@ export interface ProgramQuestion {
   order: number;
 }
 
+export interface PaymentProofInfo {
+  fileId: string;
+  webViewLink: string;
+  name: string;
+  mimeType: string;
+  sizeBytes: number;
+  uploadedAt: string;
+}
+
 export interface RegistrationInput {
   projectId: string;
   volunteerName: string;
@@ -38,6 +48,7 @@ export interface RegistrationInput {
   guardianPhone: string;
   answers: Record<string, string>;
   paymentConfirmed?: 'yes' | 'no';
+  paymentProof?: PaymentProofInfo;
 }
 
 export interface RegistrationRecord extends RegistrationInput {

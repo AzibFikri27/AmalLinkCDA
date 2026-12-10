@@ -2,7 +2,9 @@ import './loadEnv.js';
 import cors from 'cors';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
-import { getServerConfig, isMailerConfigured } from './config.js';
+import { getServerConfig, isDriveUploadConfigured, isMailerConfigured } from './config.js';
+import { uploadPaymentProof } from './driveUploader.js';
+import { validatePaymentProofPayload } from './driveValidation.js';
 import { sendRegistrationConfirmationEmail, verifyMailerConnection } from './mailer.js';
 import { validateConfirmationPayload } from './validation.js';
 
@@ -50,10 +52,22 @@ const confirmationLimiter = rateLimit({
   message: { ok: false, error: 'Too many confirmation email requests. Please try again later.' },
 });
 
+const paymentProofLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { ok: false, error: 'Too many payment proof uploads. Please try again later.' },
+});
+
+// Payment proof bodies carry a base64 file; this route needs a larger limit than the rest of the API.
+const paymentProofBodyParser = express.json({ limit: '5mb' });
+
 app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     mailerConfigured: isMailerConfigured(),
+    driveUploadConfigured: isDriveUploadConfigured(),
   });
 });
 
@@ -96,6 +110,46 @@ app.post('/api/registrations/confirmation-email', confirmationLimiter, async (re
     });
   }
 });
+
+app.post(
+  '/api/registrations/payment-proof',
+  paymentProofLimiter,
+  paymentProofBodyParser,
+  async (req, res) => {
+    const validation = validatePaymentProofPayload(req.body);
+    if (!validation.ok) {
+      res.status(400).json({ ok: false, error: validation.error });
+      return;
+    }
+
+    if (!isDriveUploadConfigured()) {
+      res.status(503).json({
+        ok: false,
+        error: 'Payment proof upload is not configured. Please contact the organiser.',
+      });
+      return;
+    }
+
+    const { data } = validation;
+
+    try {
+      const result = await uploadPaymentProof({
+        programTitle: data.programTitle,
+        volunteerName: data.volunteerName,
+        mimeType: data.mimeType,
+        buffer: data.buffer,
+      });
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to upload payment proof.';
+      console.error(`[drive] Failed to upload payment proof for ${data.programId}:`, message);
+      res.status(502).json({
+        ok: false,
+        error: 'Could not upload payment proof. Please try again in a moment.',
+      });
+    }
+  }
+);
 
 app.use(
   (

@@ -13,3 +13,5 @@ dist-ssr
 *.sln
 *.sw?
 .env
+.env.example
+server/.env.example

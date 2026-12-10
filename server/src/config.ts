@@ -16,10 +16,22 @@ export function getServerConfig() {
     gmailAppPassword: (process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, ''),
     mailFromName: (process.env.MAIL_FROM_NAME || 'AmalLink').trim() || 'AmalLink',
     mailReplyTo: (process.env.MAIL_REPLY_TO || '').trim(),
+    googleServiceAccountEmail: (process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL || '').trim(),
+    googleServiceAccountPrivateKey: (process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY || '').replace(/\\n/g, '\n').trim(),
+    googleDriveFolderId: (process.env.GOOGLE_DRIVE_FOLDER_ID || '').trim(),
   };
 }
 
 export function isMailerConfigured(): boolean {
   const config = getServerConfig();
   return Boolean(config.gmailUser && config.gmailAppPassword);
+}
+
+export function isDriveUploadConfigured(): boolean {
+  const config = getServerConfig();
+  return Boolean(
+    config.googleServiceAccountEmail &&
+      config.googleServiceAccountPrivateKey &&
+      config.googleDriveFolderId
+  );
 }

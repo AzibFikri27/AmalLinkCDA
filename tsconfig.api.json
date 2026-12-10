@@ -12,6 +12,8 @@
     "api",
     "server/src/config.ts",
     "server/src/mailer.ts",
-    "server/src/validation.ts"
+    "server/src/validation.ts",
+    "server/src/driveUploader.ts",
+    "server/src/driveValidation.ts"
   ]
 }

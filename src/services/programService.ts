@@ -48,6 +48,7 @@ function mapProjectDoc(id: string, data: Record<string, unknown>): Program {
     paymentQrDataUrl: (data.paymentQrDataUrl as string) || '',
     paymentInstructions: (data.paymentInstructions as string) || '',
     whatsappGroupUrl: (data.whatsappGroupUrl as string) || '',
+    materialsDriveUrl: (data.materialsDriveUrl as string) || '',
     createdAt: (data.createdAt as string) || '',
     updatedAt: (data.updatedAt as string) || '',
   };
@@ -167,6 +168,7 @@ export async function submitRegistration(input: RegistrationInput): Promise<{ ok
     guardianPhone,
     answers: input.answers || {},
     ...(input.paymentConfirmed ? { paymentConfirmed: input.paymentConfirmed } : {}),
+    ...(input.paymentProof ? { paymentProof: input.paymentProof } : {}),
     registeredAt,
   };
 
