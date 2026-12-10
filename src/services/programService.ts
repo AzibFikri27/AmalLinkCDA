@@ -47,6 +47,7 @@ function mapProjectDoc(id: string, data: Record<string, unknown>): Program {
     paymentRequired: data.paymentRequired === true,
     paymentQrDataUrl: (data.paymentQrDataUrl as string) || '',
     paymentInstructions: (data.paymentInstructions as string) || '',
+    whatsappGroupUrl: (data.whatsappGroupUrl as string) || '',
     createdAt: (data.createdAt as string) || '',
     updatedAt: (data.updatedAt as string) || '',
   };
@@ -143,10 +144,16 @@ export async function submitRegistration(input: RegistrationInput): Promise<{ ok
   const name = input.volunteerName.trim();
   const email = normalizeEmail(input.volunteerEmail);
   const phone = input.phone.trim();
+  const icNumber = input.icNumber.trim();
+  const guardianName = input.guardianName.trim();
+  const guardianPhone = input.guardianPhone.trim();
 
   if (!name) throw new Error('Please enter your full name.');
   if (!email || !email.includes('@')) throw new Error('Please enter a valid email address.');
   if (!phone) throw new Error('Please enter your phone number.');
+  if (!icNumber) throw new Error('Please enter your IC number.');
+  if (!guardianName) throw new Error("Please enter your guardian's name.");
+  if (!guardianPhone) throw new Error("Please enter your guardian's phone number.");
 
   const registeredAt = new Date().toISOString();
 
@@ -155,6 +162,9 @@ export async function submitRegistration(input: RegistrationInput): Promise<{ ok
     volunteerName: name,
     volunteerEmail: email,
     phone,
+    icNumber,
+    guardianName,
+    guardianPhone,
     answers: input.answers || {},
     ...(input.paymentConfirmed ? { paymentConfirmed: input.paymentConfirmed } : {}),
     registeredAt,
@@ -171,6 +181,9 @@ export async function submitRegistration(input: RegistrationInput): Promise<{ ok
         email,
         name,
         phone,
+        icNumber,
+        guardianName,
+        guardianPhone,
         lastRegisteredAt: registeredAt,
         projectIds: arrayUnion(input.projectId),
       },

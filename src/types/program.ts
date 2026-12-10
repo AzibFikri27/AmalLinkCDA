@@ -11,6 +11,7 @@ export interface Program {
   paymentRequired?: boolean;
   paymentQrDataUrl?: string;
   paymentInstructions?: string;
+  whatsappGroupUrl?: string;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -32,6 +33,9 @@ export interface RegistrationInput {
   volunteerName: string;
   volunteerEmail: string;
   phone: string;
+  icNumber: string;
+  guardianName: string;
+  guardianPhone: string;
   answers: Record<string, string>;
   paymentConfirmed?: 'yes' | 'no';
 }

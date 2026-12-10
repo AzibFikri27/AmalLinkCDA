@@ -28,13 +28,17 @@ service cloud.firestore {
       allow read, write: if isActivePic();
     }
 
-    // Registrations: Public participants can submit registration with required contact info.
-    // Only active PIC admins may read, update, delete, or export registration records.
+    // Registrations: Public participants can submit registration with required contact info,
+    // IC number, and guardian (waris) details. Only active PIC admins may read, update,
+    // delete, or export registration records.
     match /registrations/{id} {
       allow create: if request.resource.data.projectId is string
                     && request.resource.data.volunteerEmail is string
                     && request.resource.data.volunteerName is string
-                    && request.resource.data.phone is string;
+                    && request.resource.data.phone is string
+                    && request.resource.data.icNumber is string
+                    && request.resource.data.guardianName is string
+                    && request.resource.data.guardianPhone is string;
       allow read, update, delete: if isActivePic();
     }
 

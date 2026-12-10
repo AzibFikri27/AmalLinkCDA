@@ -10,6 +10,12 @@ import {
 import { sendConfirmationEmail } from '../services/emailService';
 import { isProgramCompleted } from '../components/ProgramCard';
 
+const EXTERNAL_URL = /^https:\/\/[^\s]+\.[^\s]+$/i;
+
+function hasValidUrl(value?: string): value is string {
+  return Boolean(value) && EXTERNAL_URL.test(value as string);
+}
+
 export function RegisterPage() {
   const { programId = '' } = useParams<{ programId: string }>();
   const [retryCount, setRetryCount] = useState(0);
@@ -22,6 +28,9 @@ export function RegisterPage() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [icNumber, setIcNumber] = useState('');
+  const [guardianName, setGuardianName] = useState('');
+  const [guardianPhone, setGuardianPhone] = useState('');
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -47,6 +56,9 @@ export function RegisterPage() {
     setFullName('');
     setEmail('');
     setPhone('');
+    setIcNumber('');
+    setGuardianName('');
+    setGuardianPhone('');
     setAnswers({});
     setSubmitError(null);
     setIsSuccess(false);
@@ -199,6 +211,21 @@ export function RegisterPage() {
       document.getElementById('reg-phone')?.focus();
       return;
     }
+    if (!icNumber.trim()) {
+      setSubmitError('Please enter your IC number.');
+      document.getElementById('reg-ic')?.focus();
+      return;
+    }
+    if (!guardianName.trim()) {
+      setSubmitError("Please enter your guardian's name.");
+      document.getElementById('reg-guardian-name')?.focus();
+      return;
+    }
+    if (!guardianPhone.trim()) {
+      setSubmitError("Please enter your guardian's phone number.");
+      document.getElementById('reg-guardian-phone')?.focus();
+      return;
+    }
 
     for (const question of questions) {
       if (question.required && !(answers[question.id] || '').trim()) {
@@ -222,6 +249,9 @@ export function RegisterPage() {
         volunteerName: fullName,
         volunteerEmail: email,
         phone,
+        icNumber,
+        guardianName,
+        guardianPhone,
         answers,
         paymentConfirmed: hasPaid ? 'yes' : 'no',
       });
@@ -364,6 +394,20 @@ export function RegisterPage() {
                   Your registration is saved, though we could not send a confirmation email to <span className="font-semibold text-ink">{email}</span> right now. Please keep a note of the program date and venue.
                 </p>
               )}
+              {hasValidUrl(program.whatsappGroupUrl) && (
+                <div className="mx-auto max-w-md rounded-card border border-accent/25 bg-accent-wash px-4 py-4 text-left">
+                  <h3 className="text-sm font-semibold text-ink">Join the volunteer group</h3>
+                  <p className="mt-1 text-sm leading-6 text-ink-soft">Updates and reminders for this program are shared in the group chat.</p>
+                  <a
+                    href={program.whatsappGroupUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-control bg-burgundy px-5 py-2.5 font-semibold text-white transition-colors hover:bg-burgundy-deep active:bg-burgundy-deep"
+                  >
+                    Open WhatsApp group
+                  </a>
+                </div>
+              )}
               <div className="flex flex-col justify-center gap-3 pt-4 sm:flex-row">
                 <Link to="/programs" className="inline-flex min-h-11 items-center justify-center rounded-control bg-burgundy px-5 py-3 font-semibold text-white transition-colors hover:bg-burgundy-deep active:bg-burgundy-deep">Back to programs</Link>
                 <Link to="/programs" className="inline-flex min-h-11 items-center justify-center rounded-control border border-paper-edge px-5 py-3 font-semibold text-ink transition-colors hover:bg-paper-deep active:bg-paper-edge">Register for another program</Link>
@@ -387,6 +431,26 @@ export function RegisterPage() {
                     <label htmlFor="reg-phone" className="mb-1 block text-sm font-medium text-ink">Phone number <span className="text-burgundy" aria-hidden="true">*</span></label>
                     <input id="reg-phone" name="phone" autoComplete="tel" type="tel" required value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="e.g. 0123456789" className="min-h-11 w-full rounded-card border border-paper-edge bg-white px-3.5 py-2.5 text-ink placeholder:text-ink-mute focus:border-burgundy" />
                   </div>
+                  <div>
+                    <label htmlFor="reg-ic" className="mb-1 block text-sm font-medium text-ink">IC number <span className="text-burgundy" aria-hidden="true">*</span></label>
+                    <input id="reg-ic" name="icNumber" inputMode="numeric" type="text" autoComplete="off" required value={icNumber} onChange={(event) => setIcNumber(event.target.value)} placeholder="e.g. 010203040567" aria-describedby="reg-ic-hint" className="min-h-11 w-full rounded-card border border-paper-edge bg-white px-3.5 py-2.5 text-ink placeholder:text-ink-mute focus:border-burgundy" />
+                    <p id="reg-ic-hint" className="mt-1 text-sm text-ink-mute">12 digits, without dashes.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-4 border-t border-paper-edge pt-5">
+                <div>
+                  <h2 className="text-xl text-ink">Guardian details</h2>
+                  <p className="mt-1 text-sm leading-6 text-ink-soft">We contact your guardian (waris) if there is an emergency during the program.</p>
+                </div>
+                <div>
+                  <label htmlFor="reg-guardian-name" className="mb-1 block text-sm font-medium text-ink">Guardian name <span className="text-burgundy" aria-hidden="true">*</span></label>
+                  <input id="reg-guardian-name" name="guardianName" autoComplete="off" type="text" required value={guardianName} onChange={(event) => setGuardianName(event.target.value)} placeholder="Enter your guardian's full name" className="min-h-11 w-full rounded-card border border-paper-edge bg-white px-3.5 py-2.5 text-ink placeholder:text-ink-mute focus:border-burgundy" />
+                </div>
+                <div>
+                  <label htmlFor="reg-guardian-phone" className="mb-1 block text-sm font-medium text-ink">Guardian phone number <span className="text-burgundy" aria-hidden="true">*</span></label>
+                  <input id="reg-guardian-phone" name="guardianPhone" autoComplete="tel" type="tel" required value={guardianPhone} onChange={(event) => setGuardianPhone(event.target.value)} placeholder="e.g. 0123456789" className="min-h-11 w-full rounded-card border border-paper-edge bg-white px-3.5 py-2.5 text-ink placeholder:text-ink-mute focus:border-burgundy" />
                 </div>
               </div>
 
