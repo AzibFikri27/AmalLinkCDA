@@ -44,6 +44,9 @@ function mapProjectDoc(id: string, data: Record<string, unknown>): Program {
     targetBudget: typeof data.targetBudget === 'number' ? data.targetBudget : null,
     notes: (data.notes as string) || '',
     imageDataUrl: (data.imageDataUrl as string) || '',
+    paymentRequired: data.paymentRequired === true,
+    paymentQrDataUrl: (data.paymentQrDataUrl as string) || '',
+    paymentInstructions: (data.paymentInstructions as string) || '',
     createdAt: (data.createdAt as string) || '',
     updatedAt: (data.updatedAt as string) || '',
   };
