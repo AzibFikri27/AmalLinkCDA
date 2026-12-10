@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CtaCardList } from '../components/CtaCardList';
-import { ProgramCard } from '../components/ProgramCard';
+import { ProgramCard, isProgramCompleted } from '../components/ProgramCard';
 import { ctaItems } from '../data/ctaItems';
 import type { Program } from '../types/program';
 import { fetchActivePrograms, formatEventDate } from '../services/programService';
@@ -46,7 +46,10 @@ export function HomePage() {
     return () => { isMounted.current = false; };
   }, [loadPrograms]);
 
-  const [featured, ...rest] = activePrograms;
+  // Only programs still open may be the hero or carry a Register CTA.
+  const openPrograms = activePrograms.filter((program) => !isProgramCompleted(program));
+  const completedPrograms = activePrograms.length - openPrograms.length;
+  const [featured, ...rest] = openPrograms;
   const featuredDate = featured ? formatEventDate(featured.eventDate) : null;
   const showHeroLabel = loading || error !== null || Boolean(featured);
 
@@ -104,7 +107,7 @@ export function HomePage() {
                       {featuredDate && <div><dt className="inline text-[0.8125rem] font-semibold text-ink-mute">Next session: </dt><dd className="inline break-words">{featuredDate}</dd></div>}
                       {featured.venueName && <div><dt className="inline text-[0.8125rem] font-semibold text-ink-mute">Venue: </dt><dd className="inline break-words">{featured.venueName}{featured.venueAddress ? `, ${featured.venueAddress}` : ''}</dd></div>}
                     </dl>
-                    <Link to="/programs" className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-control bg-burgundy px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-burgundy-deep active:bg-burgundy-deep">
+                    <Link to={`/programs/${featured.id}/register`} className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-control bg-burgundy px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-burgundy-deep active:bg-burgundy-deep">
                       Register for this program
                     </Link>
                   </div>
@@ -114,7 +117,7 @@ export function HomePage() {
               {!loading && !error && !featured && (
                 <div className="rounded-frame border border-paper-edge bg-paper-deep px-6 py-12 text-center shadow-elevated">
                   <h2 className="text-xl text-ink">No programs are open right now</h2>
-                  <p className="mx-auto mt-2 max-w-lg text-ink-soft">Check the full programs page for the latest availability or refresh the list later.</p>
+                  <p className="mx-auto mt-2 max-w-lg text-ink-soft">{completedPrograms > 0 ? 'Past programs are still listed on the full programs page.' : 'Check the full programs page for the latest availability or refresh the list later.'}</p>
                   <Link to="/programs" className="mt-6 inline-flex min-h-11 items-center rounded-control border border-burgundy px-5 py-2 font-semibold text-burgundy transition-colors hover:bg-burgundy-wash">Check program availability</Link>
                 </div>
               )}
@@ -158,7 +161,7 @@ export function HomePage() {
 
           {!loading && !error && rest.length > 0 && (
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-              {rest.map((program) => <ProgramCard key={program.id} program={program} titleAs="h3" />)}
+              {rest.map((program) => <ProgramCard key={program.id} program={program} titleAs="h3" registerTo={`/programs/${program.id}/register`} />)}
             </div>
           )}
         </section>

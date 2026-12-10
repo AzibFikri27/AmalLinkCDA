@@ -55,58 +55,38 @@ export async function fetchActivePrograms(): Promise<Program[]> {
   }
 
   const projectsRef = collection(db, 'projects');
+  const byEventDate = (a: Program, b: Program) => {
+    if (a.eventDate && b.eventDate) return a.eventDate.localeCompare(b.eventDate);
+    return (b.createdAt || '').localeCompare(a.createdAt || '');
+  };
 
-  // Attempt 1: Query by status == 'Open' (matches strict rules: resource.data.status == 'Open')
+  // Attempt 1: Query the visible statuses (matches rules: projects are publicly readable)
   try {
-    const qOpen = query(projectsRef, where('status', '==', 'Open'));
-    const snapshot = await getDocs(qOpen);
+    const qVisible = query(
+      projectsRef,
+      where('status', 'in', ['Open', 'Active', 'Completed'])
+    );
+    const snapshot = await getDocs(qVisible);
     if (!snapshot.empty) {
-      return snapshot.docs
-        .map((d) => mapProjectDoc(d.id, d.data()))
-        .sort((a, b) => {
-          if (a.eventDate && b.eventDate) return a.eventDate.localeCompare(b.eventDate);
-          return (b.createdAt || '').localeCompare(a.createdAt || '');
-        });
+      return snapshot.docs.map((d) => mapProjectDoc(d.id, d.data())).sort(byEventDate);
     }
   } catch {
     // Continue to next attempt
   }
 
-  // Attempt 2: Query by status == 'Active' (matches status in ['Active'])
-  try {
-    const qActive = query(projectsRef, where('status', '==', 'Active'));
-    const snapshot = await getDocs(qActive);
-    if (!snapshot.empty) {
-      return snapshot.docs
-        .map((d) => mapProjectDoc(d.id, d.data()))
-        .sort((a, b) => {
-          if (a.eventDate && b.eventDate) return a.eventDate.localeCompare(b.eventDate);
-          return (b.createdAt || '').localeCompare(a.createdAt || '');
-        });
-    }
-  } catch {
-    // Continue to next attempt
-  }
-
-  // Attempt 3: Fetch all projects if allowed by rule (allow read: if true)
+  // Attempt 2: Fetch all projects if allowed by rule (allow read: if true)
   try {
     const allSnapshot = await getDocs(projectsRef);
     return allSnapshot.docs
       .map((d) => mapProjectDoc(d.id, d.data()))
       .filter((p) => {
         const s = (p.status || '').toLowerCase();
-        return s === 'open' || s === 'active';
+        return s === 'open' || s === 'active' || s === 'completed';
       })
-      .sort((a, b) => {
-        if (a.eventDate && b.eventDate) return a.eventDate.localeCompare(b.eventDate);
-        return (b.createdAt || '').localeCompare(a.createdAt || '');
-      });
+      .sort(byEventDate);
   } catch (err: unknown) {
     const error = err as { code?: string; message?: string };
     if (error.code === 'permission-denied') {
-      // If we got here and the first queries didn't return documents,
-      // it means status == 'Open' returned 0 documents, and general read was denied.
-      // So returning empty array [] is appropriate if the Open query succeeded with 0 docs!
       return [];
     }
     throw new Error(error.message || 'Could not load programs from Firestore.');
