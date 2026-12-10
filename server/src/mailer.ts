@@ -1,19 +1,20 @@
 import nodemailer from 'nodemailer';
 import type { Transporter } from 'nodemailer';
-import { isMailerConfigured, serverConfig } from './config.js';
+import { getServerConfig, isMailerConfigured } from './config.js';
 import { escapeHtml, type ConfirmationEmailRequest } from './validation.js';
 
 let cachedTransporter: Transporter | null = null;
 
 function getTransporter(): Transporter {
+  const config = getServerConfig();
   if (!cachedTransporter) {
     cachedTransporter = nodemailer.createTransport({
       host: 'smtp.gmail.com',
       port: 465,
       secure: true,
       auth: {
-        user: serverConfig.gmailUser,
-        pass: serverConfig.gmailAppPassword,
+        user: config.gmailUser,
+        pass: config.gmailAppPassword,
       },
     });
   }
@@ -26,9 +27,10 @@ export async function verifyMailerConnection(): Promise<void> {
     return;
   }
 
+  const config = getServerConfig();
   try {
     await getTransporter().verify();
-    console.log(`[mailer] Gmail SMTP verified for ${serverConfig.gmailUser}`);
+    console.log(`[mailer] Gmail SMTP verified for ${config.gmailUser}`);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.warn(`[mailer] Gmail SMTP verification failed: ${message}`);
@@ -40,7 +42,7 @@ function formatVenueLine(venueName: string, venueAddress: string): string {
   return venueName || venueAddress;
 }
 
-function buildTextBody(payload: ConfirmationEmailRequest): string {
+function buildTextBody(payload: ConfirmationEmailRequest, mailFromName: string): string {
   const venueLine = formatVenueLine(payload.venueName, payload.venueAddress);
   const lines = [
     `Hello ${payload.volunteerName},`,
@@ -62,19 +64,19 @@ function buildTextBody(payload: ConfirmationEmailRequest): string {
     '',
     'If you have any questions or need to update your availability, please reply to this email.',
     '',
-    `Regards,`,
-    serverConfig.mailFromName
+    'Regards,',
+    mailFromName
   );
 
   return lines.join('\n');
 }
 
-function buildHtmlBody(payload: ConfirmationEmailRequest): string {
+function buildHtmlBody(payload: ConfirmationEmailRequest, mailFromName: string): string {
   const name = escapeHtml(payload.volunteerName);
   const program = escapeHtml(payload.programTitle);
   const eventDate = escapeHtml(payload.eventDate);
   const venueLine = escapeHtml(formatVenueLine(payload.venueName, payload.venueAddress));
-  const senderName = escapeHtml(serverConfig.mailFromName);
+  const senderName = escapeHtml(mailFromName);
 
   const detailRows: string[] = [
     `<tr>
@@ -137,17 +139,18 @@ function buildHtmlBody(payload: ConfirmationEmailRequest): string {
 export async function sendRegistrationConfirmationEmail(
   payload: ConfirmationEmailRequest
 ): Promise<{ messageId: string }> {
+  const config = getServerConfig();
   const transporter = getTransporter();
-  const safeFromName = serverConfig.mailFromName.replace(/"/g, '');
+  const safeFromName = config.mailFromName.replace(/"/g, '');
   const subject = `Registration confirmed: ${payload.programTitle}`;
 
   const info = await transporter.sendMail({
-    from: `"${safeFromName}" <${serverConfig.gmailUser}>`,
+    from: `"${safeFromName}" <${config.gmailUser}>`,
     to: payload.volunteerEmail,
-    replyTo: serverConfig.mailReplyTo || serverConfig.gmailUser,
+    replyTo: config.mailReplyTo || config.gmailUser,
     subject,
-    text: buildTextBody(payload),
-    html: buildHtmlBody(payload),
+    text: buildTextBody(payload, config.mailFromName),
+    html: buildHtmlBody(payload, config.mailFromName),
   });
 
   return { messageId: info.messageId };

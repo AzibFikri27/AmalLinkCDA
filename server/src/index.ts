@@ -1,11 +1,13 @@
+import './loadEnv.js';
 import cors from 'cors';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
-import { isMailerConfigured, serverConfig } from './config.js';
+import { getServerConfig, isMailerConfigured } from './config.js';
 import { sendRegistrationConfirmationEmail, verifyMailerConnection } from './mailer.js';
 import { validateConfirmationPayload } from './validation.js';
 
 const app = express();
+const serverConfig = getServerConfig();
 
 // Track recently sent registration IDs to prevent duplicate emails on accidental double-submits.
 const DEDUPE_TTL_MS = 15 * 60 * 1000;
