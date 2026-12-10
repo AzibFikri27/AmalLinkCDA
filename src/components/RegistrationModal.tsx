@@ -192,23 +192,22 @@ export function RegistrationModal({ program, isOpen, onClose }: RegistrationModa
         aria-modal="true"
         aria-labelledby="registration-title"
         tabIndex={-1}
-        className="flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-panel border border-beige-dark bg-cream pb-[env(safe-area-inset-bottom)] text-ink shadow-dialog sm:max-h-[calc(100dvh-3rem)] sm:rounded-panel sm:pb-0"
+        className="flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-frame border border-paper-edge bg-paper pb-[env(safe-area-inset-bottom)] text-ink shadow-elevated sm:max-h-[calc(100dvh-3rem)] sm:rounded-frame sm:pb-0"
       >
-        {/* Header */}
-        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-beige-dark bg-beige px-5 py-4 sm:px-6 sm:py-5">
-          <div>
-            <h2 id="registration-title" className="text-xl font-bold text-burgundy-dark">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-paper-edge bg-paper-deep px-5 py-4 sm:px-6 sm:py-5">
+          <div className="min-w-0">
+            <h2 id="registration-title" className="text-xl text-ink">
               Register for {program.title}
             </h2>
-            <div className="mt-1 text-sm text-muted space-y-0.5">
+            <div className="mt-1.5 space-y-0.5 text-sm text-ink-soft">
               {formattedEventDate && (
                 <p>
-                  <span className="font-medium text-ink">Date:</span> {formattedEventDate}
+                  <span className="text-[0.8125rem] font-semibold text-ink-mute">Next session:</span> {formattedEventDate}
                 </p>
               )}
               {program.venueName && (
                 <p>
-                  <span className="font-medium text-ink">Venue:</span> {program.venueName}
+                  <span className="text-[0.8125rem] font-semibold text-ink-mute">Venue:</span> {program.venueName}
                   {program.venueAddress ? `, ${program.venueAddress}` : ''}
                 </p>
               )}
@@ -218,28 +217,27 @@ export function RegistrationModal({ program, isOpen, onClose }: RegistrationModa
             type="button"
             onClick={onClose}
             aria-label="Close registration dialog"
-            className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg text-burgundy hover:bg-burgundy-light focus-visible:outline-burgundy"
+            className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-control text-burgundy transition-colors hover:bg-burgundy-wash active:bg-paper-edge"
           >
             <span aria-hidden="true" className="text-xl leading-none">&times;</span>
           </button>
         </div>
 
-        {/* Content */}
         <div className="overflow-y-auto overscroll-contain p-5 scroll-pb-24 sm:p-6">
           {isSuccess ? (
-            <div className="text-center py-6 space-y-4" role="status">
-              <div className="mx-auto w-12 h-12 rounded-full bg-brand-green-light text-brand-green flex items-center justify-center font-bold text-xl" aria-hidden="true">
+            <div className="space-y-4 py-6 text-center" role="status">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent text-xl font-bold text-white" aria-hidden="true">
                 &#10003;
               </div>
-              <h3 className="text-xl font-bold text-burgundy-dark">Registration Confirmed</h3>
-              <p className="text-muted max-w-md mx-auto">
+              <h3 className="text-xl text-ink">Registration Confirmed</h3>
+              <p className="mx-auto max-w-md text-ink-soft">
                 Thank you, <span className="font-semibold text-ink">{fullName}</span>. Your registration for <span className="font-semibold text-ink">{program.title}</span> has been received.
               </p>
               <div className="pt-4">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="inline-flex justify-center items-center px-6 py-3 min-h-[44px] rounded-lg bg-burgundy text-white font-medium hover:bg-burgundy-dark focus-visible:outline-burgundy focus-visible:ring-offset-2"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-control bg-burgundy px-6 py-3 font-medium text-white transition-colors hover:bg-burgundy-deep active:bg-burgundy-deep"
                 >
                   Done
                 </button>
@@ -250,21 +248,20 @@ export function RegistrationModal({ program, isOpen, onClose }: RegistrationModa
               {submitError && (
                 <div
                   role="alert"
-                  className="rounded-lg border border-burgundy/30 bg-burgundy-light p-4 text-sm text-burgundy-dark"
+                  className="rounded-control border border-burgundy/30 bg-burgundy-wash p-4 text-sm text-burgundy-deep"
                 >
                   {submitError}
                 </div>
               )}
 
-              {/* Standard contact fields */}
               <div className="space-y-4">
-                <h3 className="text-sm font-semibold uppercase tracking-wider text-muted">
+                <h3 className="font-display text-base font-semibold leading-normal text-ink">
                   Your Contact Information
                 </h3>
 
                 <div>
-                  <label htmlFor="reg-fullname" className="block text-sm font-medium text-ink mb-1">
-                    Full Name <span className="text-red-600" aria-hidden="true">*</span>
+                  <label htmlFor="reg-fullname" className="mb-1 block text-sm font-medium text-ink">
+                    Full Name <span className="text-burgundy" aria-hidden="true">*</span>
                   </label>
                   <input
                     ref={firstInputRef}
@@ -276,13 +273,13 @@ export function RegistrationModal({ program, isOpen, onClose }: RegistrationModa
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="Enter your full name"
-                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-lg border border-muted text-burgundy-dark bg-white placeholder:text-muted focus-visible:outline-burgundy focus-visible:border-transparent"
+                    className="min-h-[44px] w-full rounded-card border border-paper-edge bg-white px-3.5 py-2.5 text-ink placeholder:text-ink-mute focus:border-burgundy"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="reg-email" className="block text-sm font-medium text-ink mb-1">
-                    Email Address <span className="text-red-600" aria-hidden="true">*</span>
+                  <label htmlFor="reg-email" className="mb-1 block text-sm font-medium text-ink">
+                    Email Address <span className="text-burgundy" aria-hidden="true">*</span>
                   </label>
                   <input
                     id="reg-email"
@@ -293,13 +290,13 @@ export function RegistrationModal({ program, isOpen, onClose }: RegistrationModa
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@example.com"
-                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-lg border border-muted text-burgundy-dark bg-white placeholder:text-muted focus-visible:outline-burgundy focus-visible:border-transparent"
+                    className="min-h-[44px] w-full rounded-card border border-paper-edge bg-white px-3.5 py-2.5 text-ink placeholder:text-ink-mute focus:border-burgundy"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="reg-phone" className="block text-sm font-medium text-ink mb-1">
-                    Phone Number <span className="text-red-600" aria-hidden="true">*</span>
+                  <label htmlFor="reg-phone" className="mb-1 block text-sm font-medium text-ink">
+                    Phone Number <span className="text-burgundy" aria-hidden="true">*</span>
                   </label>
                   <input
                     id="reg-phone"
@@ -310,27 +307,26 @@ export function RegistrationModal({ program, isOpen, onClose }: RegistrationModa
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="e.g. 0123456789"
-                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-lg border border-muted text-burgundy-dark bg-white placeholder:text-muted focus-visible:outline-burgundy focus-visible:border-transparent"
+                    className="min-h-[44px] w-full rounded-card border border-paper-edge bg-white px-3.5 py-2.5 text-ink placeholder:text-ink-mute focus:border-burgundy"
                   />
                 </div>
               </div>
 
-              {/* Dynamic program questions */}
               {loadingQuestions && (
-                <div className="py-4 text-center text-sm text-muted" aria-live="polite">
+                <div className="py-4 text-center text-sm text-ink-soft" aria-live="polite">
                   Loading program specific questions...
                 </div>
               )}
 
               {questionsError && (
-                <div className="rounded-lg border border-burgundy/30 bg-beige p-3 text-sm text-burgundy-dark" role="alert">
+                <div className="rounded-control border border-burgundy/30 bg-burgundy-wash p-3 text-sm text-burgundy-deep" role="alert">
                   {questionsError}
                 </div>
               )}
 
               {questions.length > 0 && (
-                <div className="space-y-4 pt-2 border-t border-beige-dark">
-                  <h3 className="text-sm font-semibold uppercase tracking-wider text-muted">
+                <div className="space-y-4 border-t border-paper-edge pt-5">
+                  <h3 className="font-display text-base font-semibold leading-normal text-ink">
                     Program Requirements
                   </h3>
 
@@ -340,10 +336,10 @@ export function RegistrationModal({ program, isOpen, onClose }: RegistrationModa
 
                     return (
                       <div key={q.id}>
-                        <label htmlFor={fieldId} className="block text-sm font-medium text-ink mb-1">
+                        <label htmlFor={fieldId} className="mb-1 block text-sm font-medium text-ink">
                           {q.label}{' '}
                           {q.required && (
-                            <span className="text-red-600" aria-hidden="true">
+                            <span className="text-burgundy" aria-hidden="true">
                               *
                             </span>
                           )}
@@ -355,7 +351,7 @@ export function RegistrationModal({ program, isOpen, onClose }: RegistrationModa
                             required={q.required}
                             value={answers[q.id] || ''}
                             onChange={(e) => handleAnswerChange(q.id, e.target.value)}
-                            className="w-full px-3.5 py-2.5 min-h-[44px] rounded-lg border border-muted text-burgundy-dark bg-white focus-visible:outline-burgundy focus-visible:border-transparent"
+                            className="min-h-[44px] w-full rounded-card border border-paper-edge bg-white px-3.5 py-2.5 text-ink focus:border-burgundy"
                           >
                             <option value="">Select an option</option>
                             {options.map((opt) => (
@@ -372,7 +368,7 @@ export function RegistrationModal({ program, isOpen, onClose }: RegistrationModa
                             value={answers[q.id] || ''}
                             onChange={(e) => handleAnswerChange(q.id, e.target.value)}
                             placeholder="Your answer"
-                            className="w-full px-3.5 py-2.5 rounded-lg border border-muted text-burgundy-dark bg-white placeholder:text-muted focus-visible:outline-burgundy focus-visible:border-transparent"
+                            className="w-full rounded-card border border-paper-edge bg-white px-3.5 py-2.5 text-ink placeholder:text-ink-mute focus:border-burgundy"
                           />
                         ) : q.type === 'number' ? (
                           <input
@@ -382,7 +378,7 @@ export function RegistrationModal({ program, isOpen, onClose }: RegistrationModa
                             value={answers[q.id] || ''}
                             onChange={(e) => handleAnswerChange(q.id, e.target.value)}
                             placeholder="0"
-                            className="w-full px-3.5 py-2.5 min-h-[44px] rounded-lg border border-muted text-burgundy-dark bg-white placeholder:text-muted focus-visible:outline-burgundy focus-visible:border-transparent"
+                            className="min-h-[44px] w-full rounded-card border border-paper-edge bg-white px-3.5 py-2.5 text-ink placeholder:text-ink-mute focus:border-burgundy"
                           />
                         ) : q.type === 'date' ? (
                           <input
@@ -391,7 +387,7 @@ export function RegistrationModal({ program, isOpen, onClose }: RegistrationModa
                             required={q.required}
                             value={answers[q.id] || ''}
                             onChange={(e) => handleAnswerChange(q.id, e.target.value)}
-                            className="w-full px-3.5 py-2.5 min-h-[44px] rounded-lg border border-muted text-burgundy-dark bg-white focus-visible:outline-burgundy focus-visible:border-transparent"
+                            className="min-h-[44px] w-full rounded-card border border-paper-edge bg-white px-3.5 py-2.5 text-ink focus:border-burgundy"
                           />
                         ) : q.type === 'checkbox' ? (
                           <div className="flex items-center gap-3 pt-1">
@@ -400,7 +396,7 @@ export function RegistrationModal({ program, isOpen, onClose }: RegistrationModa
                               type="checkbox"
                               checked={answers[q.id] === 'yes'}
                               onChange={(e) => handleAnswerChange(q.id, e.target.checked ? 'yes' : 'no')}
-                              className="h-6 w-6 shrink-0 rounded border-muted text-burgundy focus-visible:ring-2 focus-visible:outline-burgundy"
+                              className="h-6 w-6 shrink-0 rounded border-paper-edge accent-burgundy"
                             />
                             <span className="text-sm text-ink">Yes, confirm</span>
                           </div>
@@ -412,7 +408,7 @@ export function RegistrationModal({ program, isOpen, onClose }: RegistrationModa
                             value={answers[q.id] || ''}
                             onChange={(e) => handleAnswerChange(q.id, e.target.value)}
                             placeholder="Your answer"
-                            className="w-full px-3.5 py-2.5 min-h-[44px] rounded-lg border border-muted text-burgundy-dark bg-white placeholder:text-muted focus-visible:outline-burgundy focus-visible:border-transparent"
+                            className="min-h-[44px] w-full rounded-card border border-paper-edge bg-white px-3.5 py-2.5 text-ink placeholder:text-ink-mute focus:border-burgundy"
                           />
                         )}
                       </div>
@@ -421,20 +417,19 @@ export function RegistrationModal({ program, isOpen, onClose }: RegistrationModa
                 </div>
               )}
 
-              {/* Actions */}
-              <div className="sticky bottom-0 z-10 -mx-5 -mb-5 mt-6 flex flex-col-reverse gap-3 border-t border-beige-dark bg-cream px-5 py-4 sm:-mx-6 sm:-mb-6 sm:flex-row sm:justify-end sm:px-6">
+              <div className="sticky bottom-0 z-10 -mx-5 -mb-5 mt-6 flex flex-col-reverse gap-3 border-t border-paper-edge bg-paper px-5 py-4 sm:-mx-6 sm:-mb-6 sm:flex-row sm:justify-end sm:px-6">
                 <button
                   type="button"
                   onClick={onClose}
                   disabled={submitting}
-                  className="px-5 py-2.5 min-h-[44px] rounded-lg border border-muted text-ink font-medium hover:bg-beige focus-visible:outline-burgundy focus-visible:ring-offset-2 disabled:opacity-50"
+                  className="min-h-[44px] rounded-control border border-paper-edge px-5 py-2.5 font-medium text-ink transition-colors hover:bg-paper-deep disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-6 py-2.5 min-h-[44px] rounded-lg bg-burgundy text-white font-medium hover:bg-burgundy-dark focus-visible:outline-burgundy focus-visible:ring-offset-2 disabled:opacity-60 flex items-center justify-center gap-2"
+                  className="flex min-h-[44px] items-center justify-center gap-2 rounded-control bg-burgundy px-6 py-2.5 font-medium text-white transition-colors hover:bg-burgundy-deep disabled:opacity-60"
                 >
                   {submitting ? 'Submitting...' : 'Submit Registration'}
                 </button>

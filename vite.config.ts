@@ -15,8 +15,8 @@ export default defineConfig({
         name: 'AmalLink Community Programs',
         short_name: 'AmalLink',
         description: 'Find community programs and register to participate with AmalLink.',
-        theme_color: '#F7F4EE',
-        background_color: '#F7F4EE',
+        theme_color: '#faf6ef',
+        background_color: '#faf6ef',
         start_url: '/',
         display: 'standalone',
         icons: [

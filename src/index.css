@@ -1,22 +1,39 @@
 @import "tailwindcss";
 
 @theme {
+  /* Paper and ink */
+  --color-paper: #faf6ef;
+  --color-paper-deep: #f2eadc;
+  --color-paper-edge: #e6dac7;
+  --color-ink: #2a2124;
+  --color-ink-soft: #5b4e52;
+  --color-ink-mute: #6f6266;
+
+  /* Brand */
   --color-burgundy: #7a1e3a;
-  --color-burgundy-dark: #63152d;
-  --color-burgundy-light: #fdf2f4;
-  --color-brand-green: #1e5e3a;
-  --color-brand-green-dark: #16482c;
-  --color-brand-green-light: #ebf7ee;
-  --color-sand: #f7f4ee;
-  --color-sand-dark: #efe9de;
-  --color-cream: #faf7f2;
-  --color-beige: #f5ebe1;
-  --color-beige-dark: #eadcce;
-  --color-ink: #30272a;
-  --color-muted: #695c60;
-  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --radius-panel: 1.25rem;
-  --shadow-dialog: 0 20px 50px -20px rgb(48 39 42 / 35%);
+  --color-burgundy-deep: #5e132c;
+  --color-burgundy-wash: #fbeef1;
+
+  /* Accent, one job: what is open and where to look next */
+  --color-accent: #1e5e3a;
+  --color-accent-wash: #e8f2ea;
+
+  --font-display: Fraunces, Georgia, serif;
+  --font-sans: "Public Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Display scale, fluid so a phone is not a shrunken desktop */
+  --text-display: clamp(2.4rem, 7vw, 4rem);
+  --text-display--line-height: 1.02;
+  --text-section: clamp(1.5rem, 3.4vw, 2rem);
+  --text-section--line-height: 1.15;
+  --text-card-title: 1.375rem;
+  --text-card-title--line-height: 1.25;
+
+  --radius-frame: 1.5rem;
+  --radius-card: 1rem;
+  --radius-control: 0.75rem;
+
+  --shadow-elevated: 0 18px 40px -24px rgb(42 33 36 / 30%);
 }
 
 @layer base {
@@ -25,17 +42,24 @@
   }
 
   html {
-    background: #f7f4ee;
+    background: var(--color-paper);
     color-scheme: light;
   }
 
   body {
     margin: 0;
     min-width: 320px;
-    background: #f7f4ee;
-    color: #30272a;
+    background: var(--color-paper);
+    color: var(--color-ink);
     font-family: var(--font-sans);
+    line-height: 1.65;
     -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.01em;
   }
 
   a[href], button, summary, select, label[for],
@@ -51,15 +75,16 @@
   }
 
   :focus-visible {
-    outline: 3px solid #7a1e3a;
+    outline: 3px solid var(--color-burgundy);
     outline-offset: 3px;
   }
 
   ::selection {
-    background: #eadcce;
-    color: #30272a;
+    background: var(--color-paper-deep);
+    color: var(--color-ink);
   }
 
+  /* MOTION 2: motion is a navigation affordance only, never decoration */
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;

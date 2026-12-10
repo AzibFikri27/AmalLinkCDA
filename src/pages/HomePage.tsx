@@ -1,122 +1,171 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CtaCardList } from '../components/CtaCardList';
+import { ProgramCard } from '../components/ProgramCard';
 import { ctaItems } from '../data/ctaItems';
 import type { Program } from '../types/program';
 import { fetchActivePrograms, formatEventDate } from '../services/programService';
+
+// The hero's identity mark: three linked people from the logo, redrawn small.
+function NetworkMark() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+      <circle cx="16" cy="9" r="3.4" />
+      <circle cx="8" cy="22" r="3.4" />
+      <circle cx="24" cy="22" r="3.4" />
+      <path d="m14.4 12 1.6 3.4 1.6-3.4" />
+      <path d="m9.6 20 2.4-2" />
+      <path d="m22.4 20-2.4-2" />
+      <path d="M11.4 22h9.2" />
+    </svg>
+  );
+}
 
 export function HomePage() {
   const [activePrograms, setActivePrograms] = useState<Program[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const isMounted = useRef(true);
 
   const loadPrograms = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const data = await fetchActivePrograms();
-      setActivePrograms(data.slice(0, 3));
+      if (isMounted.current) setActivePrograms(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Programs could not be loaded. Please try again.');
+      if (isMounted.current) setError(err instanceof Error ? err.message : 'Programs could not be loaded. Please try again.');
     } finally {
-      setLoading(false);
+      if (isMounted.current) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    let isMounted = true;
-    fetchActivePrograms()
-      .then((data) => {
-        if (isMounted) setActivePrograms(data.slice(0, 3));
-      })
-      .catch((err) => {
-        if (isMounted) setError(err instanceof Error ? err.message : 'Programs could not be loaded. Please try again.');
-      })
-      .finally(() => {
-        if (isMounted) setLoading(false);
-      });
-    return () => { isMounted = false; };
-  }, []);
+    isMounted.current = true;
+    loadPrograms();
+    return () => { isMounted.current = false; };
+  }, [loadPrograms]);
+
+  const [featured, ...rest] = activePrograms;
+  const featuredDate = featured ? formatEventDate(featured.eventDate) : null;
+  const showHeroLabel = loading || error !== null || Boolean(featured);
 
   return (
     <>
-      <section className="border-b border-beige-dark bg-cream">
-        <div className="mx-auto w-full max-w-6xl px-5 py-9 sm:px-8 sm:py-16">
-          <h1 className="max-w-3xl text-[clamp(2.25rem,7vw,4.5rem)] font-extrabold leading-[1.04] tracking-[-0.045em] text-burgundy-dark">
-            Find and join community programs near you.
-          </h1>
-          <p className="mt-6 max-w-2xl text-lg leading-8 text-muted">
-            AmalLink connects you to community programs and activities that are open for registration. Browse what is available and sign up for the one that fits you.
-          </p>
-          <Link to="/programs" className="mt-8 inline-flex min-h-12 items-center justify-center rounded-xl bg-burgundy px-6 py-3 font-semibold text-white shadow-sm transition-colors hover:bg-burgundy-dark active:bg-burgundy-dark">
-            Browse open programs
-          </Link>
+      <section aria-labelledby="home-heading" className="border-b border-paper-edge bg-paper">
+        <div className="mx-auto grid w-full max-w-6xl gap-8 px-5 pb-12 pt-8 sm:px-8 sm:pb-16 sm:pt-14 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-14 lg:py-20">
+          <div className="order-last lg:order-first">
+            <h1 id="home-heading" className="max-w-3xl text-display text-burgundy-deep">
+              Find and join community programs near you.
+            </h1>
+            <p className="mt-6 max-w-2xl text-lg leading-8 text-ink-soft">
+              AmalLink connects you to community programs and activities that are open for registration. Browse what is available and sign up for the one that fits you.
+            </p>
+            <Link to="/programs" className="mt-8 inline-flex min-h-12 items-center justify-center rounded-control bg-burgundy px-6 py-3 font-semibold text-white transition-colors hover:bg-burgundy-deep active:bg-burgundy-deep">
+              Browse open programs
+            </Link>
+          </div>
+
+          <div className="order-first min-w-0 lg:order-last">
+            {showHeroLabel && (
+              <p className="flex items-center gap-2 text-[0.8125rem] font-semibold text-accent">
+                <NetworkMark />
+                <span>Next session</span>
+              </p>
+            )}
+
+            <div className="mt-3 rounded-frame text-ink">
+              {loading && (
+                <div aria-live="polite" className="flex min-h-64 flex-col justify-center rounded-frame border border-paper-edge bg-paper-deep px-6 py-12 text-center">
+                  <span className="mx-auto block h-7 w-7 animate-spin rounded-full border-[3px] border-burgundy border-r-transparent motion-reduce:animate-none" role="status"><span className="sr-only">Loading open programs...</span></span>
+                  <p className="mt-4 font-medium text-ink-soft">Loading open programs...</p>
+                </div>
+              )}
+
+              {!loading && error && (
+                <div role="alert" className="rounded-frame border border-burgundy/30 bg-burgundy-wash p-6 shadow-elevated">
+                  <h2 className="text-xl text-burgundy-deep">Programs could not be loaded</h2>
+                  <p className="mt-2 break-words text-sm text-burgundy-deep">{error}</p>
+                  <button type="button" onClick={loadPrograms} className="mt-5 min-h-11 rounded-control bg-burgundy px-5 py-2 font-semibold text-white transition-colors hover:bg-burgundy-deep">Try again</button>
+                </div>
+              )}
+
+              {!loading && !error && featured && (
+                <article className="overflow-hidden rounded-frame border border-paper-edge bg-paper-deep shadow-elevated">
+                  {featured.imageDataUrl && (
+                    <div className="aspect-[16/9] overflow-hidden bg-white">
+                      <img src={featured.imageDataUrl} alt={featured.title} width="1000" height="563" loading="eager" fetchPriority="high" className="h-full w-full object-contain" />
+                    </div>
+                  )}
+                  <div className="p-6 sm:p-7">
+                    <h2 className="break-words text-[1.5rem] leading-snug text-ink sm:text-[1.75rem]">{featured.title}</h2>
+                    <span aria-hidden="true" className="mt-3 block h-px w-14 bg-accent" />
+                    <dl className="mt-4 space-y-1.5 text-sm text-ink-soft">
+                      {featuredDate && <div><dt className="inline text-[0.8125rem] font-semibold text-ink-mute">Next session: </dt><dd className="inline break-words">{featuredDate}</dd></div>}
+                      {featured.venueName && <div><dt className="inline text-[0.8125rem] font-semibold text-ink-mute">Venue: </dt><dd className="inline break-words">{featured.venueName}{featured.venueAddress ? `, ${featured.venueAddress}` : ''}</dd></div>}
+                    </dl>
+                    <Link to="/programs" className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-control bg-burgundy px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-burgundy-deep active:bg-burgundy-deep">
+                      Register for this program
+                    </Link>
+                  </div>
+                </article>
+              )}
+
+              {!loading && !error && !featured && (
+                <div className="rounded-frame border border-paper-edge bg-paper-deep px-6 py-12 text-center shadow-elevated">
+                  <h2 className="text-xl text-ink">No programs are open right now</h2>
+                  <p className="mx-auto mt-2 max-w-lg text-ink-soft">Check the full programs page for the latest availability or refresh the list later.</p>
+                  <Link to="/programs" className="mt-6 inline-flex min-h-11 items-center rounded-control border border-burgundy px-5 py-2 font-semibold text-burgundy transition-colors hover:bg-burgundy-wash">Check program availability</Link>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </section>
 
       <div className="mx-auto w-full max-w-6xl px-5 py-12 sm:px-8 sm:py-16">
         <section aria-labelledby="active-programs-heading">
-          <div className="mb-7 flex flex-col gap-4 border-b border-beige-dark pb-5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="mb-7 flex flex-col gap-4 border-b border-paper-edge pb-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h2 id="active-programs-heading" className="text-2xl font-bold tracking-tight text-burgundy-dark sm:text-3xl">Open programs</h2>
-              <p className="mt-2 text-muted">Current opportunities accepting participant registrations.</p>
+              <h2 id="active-programs-heading" className="text-section text-burgundy-deep">Open programs</h2>
+              <p className="mt-2 text-ink-soft">Current opportunities accepting participant registrations.</p>
             </div>
-            <Link to="/programs" className="inline-flex min-h-11 shrink-0 items-center rounded-lg text-sm font-semibold text-burgundy hover:underline">View all programs</Link>
+            <Link to="/programs" className="inline-flex min-h-11 shrink-0 items-center rounded-control text-sm font-semibold text-burgundy hover:underline">View all programs</Link>
           </div>
 
           {loading && (
-            <div className="rounded-panel border border-beige-dark bg-cream px-6 py-12 text-center" role="status">
-              <span className="mx-auto block h-7 w-7 animate-spin rounded-full border-[3px] border-burgundy border-r-transparent" aria-hidden="true" />
-              <p className="mt-4 font-medium text-muted">Loading open programs...</p>
+            <div className="rounded-card border border-paper-edge bg-paper-deep px-6 py-12 text-center" role="status">
+              <span className="mx-auto block h-7 w-7 animate-spin rounded-full border-[3px] border-burgundy border-r-transparent motion-reduce:animate-none" aria-hidden="true" />
+              <p className="mt-4 font-medium text-ink-soft">Loading open programs...</p>
             </div>
           )}
 
           {!loading && error && (
-            <div className="rounded-panel border border-burgundy/30 bg-burgundy-light p-6" role="alert">
-              <h3 className="text-lg font-bold text-burgundy-dark">Programs could not be loaded</h3>
-              <p className="mt-2 break-words text-sm text-burgundy-dark">{error}</p>
-              <button type="button" onClick={loadPrograms} className="mt-5 min-h-11 rounded-lg bg-burgundy px-5 py-2 font-semibold text-white hover:bg-burgundy-dark">Try again</button>
+            <div className="rounded-card border border-burgundy/30 bg-burgundy-wash p-6" role="alert">
+              <h3 className="text-lg text-burgundy-deep">Programs could not be loaded</h3>
+              <p className="mt-2 break-words text-sm text-burgundy-deep">{error}</p>
+              <button type="button" onClick={loadPrograms} className="mt-5 min-h-11 rounded-control bg-burgundy px-5 py-2 font-semibold text-white transition-colors hover:bg-burgundy-deep">Try again</button>
             </div>
           )}
 
           {!loading && !error && activePrograms.length === 0 && (
-            <div className="rounded-panel border border-beige-dark bg-cream px-6 py-12 text-center">
-              <h3 className="text-xl font-bold text-burgundy-dark">No programs are open right now</h3>
-              <p className="mx-auto mt-2 max-w-lg text-muted">Check the full programs page for the latest availability or refresh the list later.</p>
-              <Link to="/programs" className="mt-6 inline-flex min-h-11 items-center rounded-lg border border-burgundy px-5 py-2 font-semibold text-burgundy hover:bg-burgundy-light">Check program availability</Link>
+            <div className="rounded-card border border-paper-edge bg-paper-deep px-6 py-12 text-center">
+              <h3 className="text-xl text-ink">No programs are open right now</h3>
+              <p className="mx-auto mt-2 max-w-lg text-ink-soft">Check the full programs page for the latest availability or refresh the list later.</p>
+              <Link to="/programs" className="mt-6 inline-flex min-h-11 items-center rounded-control border border-burgundy px-5 py-2 font-semibold text-burgundy transition-colors hover:bg-burgundy-wash">Check program availability</Link>
             </div>
           )}
 
-          {!loading && !error && activePrograms.length > 0 && (
+          {!loading && !error && rest.length > 0 && (
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-              {activePrograms.map((program) => {
-                const date = formatEventDate(program.eventDate);
-                return (
-                  <article key={program.id} className="flex min-w-0 flex-col overflow-hidden rounded-panel border border-beige-dark bg-cream p-6 transition-colors hover:border-burgundy/50">
-                    {program.imageDataUrl && (
-                      <div className="-mx-6 -mt-6 mb-6 aspect-[16/9] overflow-hidden bg-beige">
-                        <img src={program.imageDataUrl} alt={program.title} width="1000" height="563" loading="lazy" className="h-full w-full object-cover" />
-                      </div>
-                    )}
-                    <p className="text-sm font-semibold text-brand-green">Registration open</p>
-                    <h3 className="mt-3 break-words text-xl font-bold text-burgundy-dark">{program.title}</h3>
-                    <dl className="mt-5 space-y-2 text-sm text-muted">
-                      {date && <div><dt className="inline font-semibold text-ink">Date: </dt><dd className="inline break-words">{date}</dd></div>}
-                      {program.venueName && <div><dt className="inline font-semibold text-ink">Venue: </dt><dd className="inline break-words">{program.venueName}</dd></div>}
-                    </dl>
-                    <Link to="/programs" className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-burgundy px-4 py-2 text-sm font-semibold text-white hover:bg-burgundy-dark sm:mt-auto">
-                      Register for this program
-                    </Link>
-                  </article>
-                );
-              })}
+              {rest.map((program) => <ProgramCard key={program.id} program={program} titleAs="h3" />)}
             </div>
           )}
         </section>
 
         <section aria-labelledby="explore-heading" className="mt-16 sm:mt-20">
-          <h2 id="explore-heading" className="text-2xl font-bold tracking-tight text-burgundy-dark">More from AmalLink</h2>
-          <p className="mt-2 text-muted">Browse the complete program list or visit the news page.</p>
+          <h2 id="explore-heading" className="text-section text-burgundy-deep">More from AmalLink</h2>
+          <p className="mt-2 text-ink-soft">Browse the complete program list or visit the news page.</p>
           <div className="mt-7"><CtaCardList items={ctaItems} /></div>
         </section>
       </div>

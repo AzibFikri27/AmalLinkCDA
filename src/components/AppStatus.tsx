@@ -18,16 +18,16 @@ export function AppStatus() {
   return (
     <>
       {!online && (
-        <div role="status" className="border-b border-beige-dark bg-beige px-5 py-3 text-center text-sm font-medium text-ink">
+        <div role="status" className="border-b border-paper-edge bg-paper-deep px-5 py-3 text-center text-sm font-medium text-ink">
           You are offline. Fresh program details and registration require an internet connection.
         </div>
       )}
       {needRefresh && (
-        <div role="status" className="fixed inset-x-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-panel border border-burgundy bg-cream p-4 shadow-dialog sm:bottom-6">
-          <p className="font-semibold text-burgundy-dark">A new version of AmalLink is available.</p>
+        <div role="status" className="fixed inset-x-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-card border border-burgundy bg-paper p-4 shadow-elevated backdrop-blur-sm sm:bottom-6">
+          <p className="font-semibold text-burgundy-deep">A new version of AmalLink is available.</p>
           <div className="mt-3 flex flex-wrap gap-3">
-            <button type="button" onClick={() => updateServiceWorker(true)} className="min-h-11 rounded-lg bg-burgundy px-4 py-2 text-sm font-semibold text-white hover:bg-burgundy-dark active:bg-burgundy-dark">Update</button>
-            <button type="button" onClick={() => setNeedRefresh(false)} className="min-h-11 rounded-lg border border-burgundy px-4 py-2 text-sm font-semibold text-burgundy hover:bg-burgundy-light active:bg-beige">Dismiss</button>
+            <button type="button" onClick={() => updateServiceWorker(true)} className="min-h-11 rounded-control bg-burgundy px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-burgundy-deep active:bg-burgundy-deep">Update</button>
+            <button type="button" onClick={() => setNeedRefresh(false)} className="min-h-11 rounded-control border border-burgundy px-4 py-2 text-sm font-semibold text-burgundy transition-colors hover:bg-burgundy-wash active:bg-paper-edge">Dismiss</button>
           </div>
         </div>
       )}
