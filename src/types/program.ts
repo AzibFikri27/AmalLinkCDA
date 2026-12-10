@@ -36,3 +36,19 @@ export interface RegistrationRecord extends RegistrationInput {
   id: string;
   registeredAt: string;
 }
+
+export interface ConfirmationEmailPayload {
+  registrationId: string;
+  volunteerName: string;
+  volunteerEmail: string;
+  programTitle: string;
+  eventDate?: string;
+  venueName?: string;
+  venueAddress?: string;
+}
+
+export interface ConfirmationEmailStatus {
+  sent: boolean;
+  error?: string;
+}
+
