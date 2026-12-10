@@ -8,6 +8,9 @@ export interface Program {
   targetBudget?: number | null;
   notes?: string;
   imageDataUrl?: string;
+  paymentRequired?: boolean;
+  paymentQrDataUrl?: string;
+  paymentInstructions?: string;
   createdAt?: string;
   updatedAt?: string;
 }

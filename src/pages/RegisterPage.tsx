@@ -377,6 +377,38 @@ export function RegisterPage() {
                 </div>
               )}
 
+              {program.paymentRequired && (
+                <section
+                  aria-labelledby="payment-section-heading"
+                  aria-describedby="payment-section-note"
+                  className="space-y-4 border-t border-paper-edge pt-5"
+                >
+                  <h2 id="payment-section-heading" className="text-xl text-ink">
+                    Pay before you submit
+                  </h2>
+                  {program.paymentQrDataUrl && (
+                    <div className="flex justify-center">
+                      <img
+                        src={program.paymentQrDataUrl}
+                        alt={`Payment QR code for ${program.title}`}
+                        width={224}
+                        height={224}
+                        loading="lazy"
+                        className="h-auto w-56 max-w-full rounded-card border border-paper-edge bg-white object-contain"
+                      />
+                    </div>
+                  )}
+                  {program.paymentInstructions && (
+                    <p className="whitespace-pre-line break-words text-sm leading-6 text-ink-soft">
+                      {program.paymentInstructions}
+                    </p>
+                  )}
+                  <p id="payment-section-note" className="text-sm text-ink-mute">
+                    Registration is confirmed only after payment. This form does not collect or confirm payments.
+                  </p>
+                </section>
+              )}
+
               <div className="flex flex-col-reverse gap-3 border-t border-paper-edge pt-5 sm:flex-row sm:justify-end">
                 <Link to="/programs" className="inline-flex min-h-11 items-center justify-center rounded-control border border-paper-edge px-5 py-2.5 font-medium text-ink transition-colors hover:bg-paper-deep active:bg-paper-edge">Cancel</Link>
                 <button type="submit" disabled={submitting} className="flex min-h-11 items-center justify-center gap-2 rounded-control bg-burgundy px-6 py-2.5 font-medium text-white transition-colors hover:bg-burgundy-deep active:bg-burgundy-deep disabled:opacity-60">{submitting ? 'Submitting...' : 'Submit registration'}</button>
