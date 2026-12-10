@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import type { Program, ProgramQuestion } from '../types/program';
+import type { ConfirmationEmailStatus, Program, ProgramQuestion } from '../types/program';
 import {
   fetchProgramById,
   fetchProgramQuestions,
   formatEventDate,
   submitRegistration,
 } from '../services/programService';
+import { sendConfirmationEmail } from '../services/emailService';
 import { isProgramCompleted } from '../components/ProgramCard';
 
 export function RegisterPage() {
@@ -25,6 +26,7 @@ export function RegisterPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [emailStatus, setEmailStatus] = useState<ConfirmationEmailStatus | null>(null);
   const [previewing, setPreviewing] = useState(false);
   const previewDialogRef = useRef<HTMLDivElement>(null);
   const previewOpenButtonRef = useRef<HTMLButtonElement>(null);
@@ -44,6 +46,7 @@ export function RegisterPage() {
     setAnswers({});
     setSubmitError(null);
     setIsSuccess(false);
+    setEmailStatus(null);
 
     fetchProgramById(programId)
       .then((data) => {
@@ -166,13 +169,25 @@ export function RegisterPage() {
     setSubmitting(true);
     setSubmitError(null);
     try {
-      await submitRegistration({
+      const registration = await submitRegistration({
         projectId: program.id,
         volunteerName: fullName,
         volunteerEmail: email,
         phone,
         answers,
       });
+
+      const emailResult = await sendConfirmationEmail({
+        registrationId: registration.registrationId,
+        volunteerName: fullName.trim(),
+        volunteerEmail: email.trim().toLowerCase(),
+        programTitle: program.title,
+        eventDate: formatEventDate(program.eventDate) || '',
+        venueName: program.venueName || '',
+        venueAddress: program.venueAddress || '',
+      });
+
+      setEmailStatus(emailResult);
       setIsSuccess(true);
       window.scrollTo({ top: 0 });
     } catch (error) {
@@ -290,6 +305,16 @@ export function RegisterPage() {
               <p className="mx-auto max-w-md text-ink-soft">
                 Thank you, <span className="font-semibold text-ink">{fullName}</span>. Your registration for <span className="font-semibold text-ink">{program.title}</span> has been received.
               </p>
+              {emailStatus?.sent && (
+                <p className="mx-auto max-w-md rounded-card border border-accent/25 bg-accent-wash px-4 py-3 text-sm text-ink">
+                  A confirmation email has been sent to <span className="font-semibold">{email}</span>.
+                </p>
+              )}
+              {emailStatus && !emailStatus.sent && (
+                <p className="mx-auto max-w-md rounded-card border border-paper-edge bg-paper-deep px-4 py-3 text-sm text-ink-soft">
+                  Your registration is saved, though we could not send a confirmation email to <span className="font-semibold text-ink">{email}</span> right now. Please keep a note of the program date and venue.
+                </p>
+              )}
               <div className="flex flex-col justify-center gap-3 pt-4 sm:flex-row">
                 <Link to="/programs" className="inline-flex min-h-11 items-center justify-center rounded-control bg-burgundy px-5 py-3 font-semibold text-white transition-colors hover:bg-burgundy-deep active:bg-burgundy-deep">Back to programs</Link>
                 <Link to="/programs" className="inline-flex min-h-11 items-center justify-center rounded-control border border-paper-edge px-5 py-3 font-semibold text-ink transition-colors hover:bg-paper-deep active:bg-paper-edge">Register for another program</Link>
