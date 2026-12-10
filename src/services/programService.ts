@@ -63,7 +63,8 @@ export async function fetchActivePrograms(): Promise<Program[]> {
     return (b.createdAt || '').localeCompare(a.createdAt || '');
   };
 
-  // Attempt 1: Query the visible statuses (matches rules: projects are publicly readable)
+  // Attempt 1: Query the visible statuses (matches rules: projects are publicly readable).
+  // 'Active' is what the admin PWA actually writes; 'Open' is kept only for legacy docs.
   try {
     const qVisible = query(
       projectsRef,
@@ -155,6 +156,7 @@ export async function submitRegistration(input: RegistrationInput): Promise<{ ok
     volunteerEmail: email,
     phone,
     answers: input.answers || {},
+    ...(input.paymentConfirmed ? { paymentConfirmed: input.paymentConfirmed } : {}),
     registeredAt,
   };
 

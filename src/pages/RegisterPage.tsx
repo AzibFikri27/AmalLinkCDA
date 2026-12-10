@@ -28,8 +28,12 @@ export function RegisterPage() {
   const [isSuccess, setIsSuccess] = useState(false);
   const [emailStatus, setEmailStatus] = useState<ConfirmationEmailStatus | null>(null);
   const [previewing, setPreviewing] = useState(false);
+  const [previewingQr, setPreviewingQr] = useState(false);
+  const [hasPaid, setHasPaid] = useState(false);
   const previewDialogRef = useRef<HTMLDivElement>(null);
   const previewOpenButtonRef = useRef<HTMLButtonElement>(null);
+  const qrDialogRef = useRef<HTMLDivElement>(null);
+  const qrOpenButtonRef = useRef<HTMLButtonElement>(null);
   const successHeadingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -47,6 +51,8 @@ export function RegisterPage() {
     setSubmitError(null);
     setIsSuccess(false);
     setEmailStatus(null);
+    setHasPaid(false);
+    setPreviewingQr(false);
 
     fetchProgramById(programId)
       .then((data) => {
@@ -134,6 +140,42 @@ export function RegisterPage() {
     };
   }, [previewing]);
 
+  useEffect(() => {
+    if (!previewingQr) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setPreviewingQr(false);
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const actions = Array.from(
+        qrDialogRef.current?.querySelectorAll<HTMLButtonElement>('button') ?? []
+      );
+      const first = actions[0];
+      const last = actions[actions.length - 1];
+      if (!first || !last) return;
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+    qrDialogRef.current?.focus();
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+      qrOpenButtonRef.current?.focus();
+    };
+  }, [previewingQr]);
+
   function handleAnswerChange(questionId: string, value: string) {
     setAnswers((previous) => ({ ...previous, [questionId]: value }));
   }
@@ -166,6 +208,12 @@ export function RegisterPage() {
       }
     }
 
+    if (program.paymentRequired === true && !hasPaid) {
+      setSubmitError('Please confirm your payment with the checkbox in the payment section before submitting.');
+      document.getElementById('payment-confirm')?.focus();
+      return;
+    }
+
     setSubmitting(true);
     setSubmitError(null);
     try {
@@ -175,6 +223,7 @@ export function RegisterPage() {
         volunteerEmail: email,
         phone,
         answers,
+        paymentConfirmed: hasPaid ? 'yes' : 'no',
       });
 
       const emailResult = await sendConfirmationEmail({
@@ -386,23 +435,56 @@ export function RegisterPage() {
                   <h2 id="payment-section-heading" className="text-xl text-ink">
                     Pay before you submit
                   </h2>
-                  {program.paymentQrDataUrl && (
-                    <div className="flex justify-center">
-                      <img
-                        src={program.paymentQrDataUrl}
-                        alt={`Payment QR code for ${program.title}`}
-                        width={224}
-                        height={224}
-                        loading="lazy"
-                        className="h-auto w-56 max-w-full rounded-card border border-paper-edge bg-white object-contain"
-                      />
+                  {program.paymentQrDataUrl ? (
+                    <div className="flex flex-col items-center gap-2">
+                      <button
+                        ref={qrOpenButtonRef}
+                        type="button"
+                        onClick={() => setPreviewingQr(true)}
+                        aria-label={`Enlarge payment QR code for ${program.title}`}
+                        className="group/qr w-56 max-w-full cursor-zoom-in rounded-card"
+                      >
+                        <img
+                          src={program.paymentQrDataUrl}
+                          alt={`Payment QR code for ${program.title}`}
+                          width={224}
+                          height={224}
+                          loading="lazy"
+                          className="h-auto w-full rounded-card border border-paper-edge bg-white object-contain transition-opacity group-hover/qr:opacity-90 group-active/qr:opacity-80 motion-reduce:transition-none"
+                        />
+                      </button>
+                      <p className="text-sm text-ink-mute">Tap the QR to enlarge it before scanning.</p>
                     </div>
+                  ) : (
+                    <p className="text-sm leading-6 text-ink-soft">
+                      Payment details are not available yet. Please contact the organiser before submitting.
+                    </p>
                   )}
                   {program.paymentInstructions && (
                     <p className="whitespace-pre-line break-words text-sm leading-6 text-ink-soft">
                       {program.paymentInstructions}
                     </p>
                   )}
+                  <div className="rounded-card border border-paper-edge bg-paper-deep p-4">
+                    <label htmlFor="payment-confirm" className="flex cursor-pointer items-start gap-3">
+                      <input
+                        id="payment-confirm"
+                        type="checkbox"
+                        checked={hasPaid}
+                        onChange={(event) => setHasPaid(event.target.checked)}
+                        aria-describedby="payment-confirm-hint"
+                        className="mt-0.5 h-6 w-6 shrink-0 rounded border-paper-edge accent-burgundy"
+                      />
+                      <span className="text-sm font-medium text-ink">
+                        I have completed the payment for this program.
+                      </span>
+                    </label>
+                    <p id="payment-confirm-hint" className="mt-2 pl-9 text-sm leading-6 text-ink-soft">
+                      {hasPaid
+                        ? 'Thanks. Your registration will be marked as paid, pending the organiser review.'
+                        : 'Tick this after paying. Registration cannot be submitted until you confirm.'}
+                    </p>
+                  </div>
                   <p id="payment-section-note" className="text-sm text-ink-mute">
                     Registration is confirmed only after payment. This form does not collect or confirm payments.
                   </p>
@@ -444,6 +526,44 @@ export function RegisterPage() {
             </button>
             <img src={program.imageDataUrl} alt={program.title} width="1000" height="563" className="max-h-[calc(100dvh-5rem)] w-full rounded-card object-contain" />
             <p className="px-2 pb-1 pt-2 text-center text-sm font-semibold text-ink-soft">{program.title}</p>
+          </div>
+        </div>
+      )}
+
+      {previewingQr && program.paymentQrDataUrl && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/80 p-4 sm:p-8"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPreviewingQr(false);
+          }}
+        >
+          <div
+            ref={qrDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Payment QR code: ${program.title}`}
+            tabIndex={-1}
+            className="relative flex max-h-full w-full max-w-md flex-col rounded-card bg-paper p-2 shadow-elevated"
+          >
+            <button
+              type="button"
+              onClick={() => setPreviewingQr(false)}
+              aria-label="Close QR code preview"
+              className="absolute right-3 top-3 z-10 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-control bg-paper/90 text-burgundy transition-colors hover:bg-burgundy-wash active:bg-paper-edge"
+            >
+              <span aria-hidden="true" className="text-2xl leading-none">&times;</span>
+            </button>
+            <img
+              src={program.paymentQrDataUrl}
+              alt={`Payment QR code for ${program.title}`}
+              width={224}
+              height={224}
+              className="h-auto max-h-[calc(100dvh-7rem)] w-full rounded-card bg-white object-contain"
+            />
+            <p className="px-2 pb-1 pt-2 text-center text-sm font-semibold text-ink-soft">
+              Scan to pay for {program.title}
+            </p>
           </div>
         </div>
       )}

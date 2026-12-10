@@ -33,6 +33,7 @@ export interface RegistrationInput {
   volunteerEmail: string;
   phone: string;
   answers: Record<string, string>;
+  paymentConfirmed?: 'yes' | 'no';
 }
 
 export interface RegistrationRecord extends RegistrationInput {
