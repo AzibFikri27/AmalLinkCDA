@@ -13,6 +13,9 @@ import { isProgramCompleted } from '../components/ProgramCard';
 
 const EXTERNAL_URL = /^https:\/\/[^\s]+\.[^\s]+$/i;
 
+// Temporarily disabled. Flip to `true` to show the payment proof upload again.
+const PAYMENT_PROOF_ENABLED = false;
+
 type ProofStatus = 'idle' | 'uploading' | 'uploaded' | 'error';
 
 function formatFileSize(bytes: number): string {
@@ -333,7 +336,7 @@ export function RegisterPage() {
       return;
     }
 
-    if (program.paymentRequired === true && (proofStatus !== 'uploaded' || !proofInfo)) {
+    if (PAYMENT_PROOF_ENABLED && program.paymentRequired === true && (proofStatus !== 'uploaded' || !proofInfo)) {
       setSubmitError('Please upload your payment proof before submitting.');
       document.getElementById('payment-proof')?.focus();
       return;
@@ -352,7 +355,7 @@ export function RegisterPage() {
         guardianPhone,
         answers,
         paymentConfirmed: hasPaid ? 'yes' : 'no',
-        ...(program.paymentRequired === true && proofInfo ? { paymentProof: proofInfo } : {}),
+        ...(PAYMENT_PROOF_ENABLED && program.paymentRequired === true && proofInfo ? { paymentProof: proofInfo } : {}),
       });
 
       const emailResult = await sendConfirmationEmail({
@@ -649,6 +652,7 @@ export function RegisterPage() {
                     </p>
                   </div>
 
+                  {PAYMENT_PROOF_ENABLED && (
                   <div className="rounded-card border border-paper-edge bg-paper-deep p-4">
                     <p className="text-sm font-medium text-ink">
                       Payment proof <span className="text-burgundy" aria-hidden="true">*</span>
@@ -719,6 +723,7 @@ export function RegisterPage() {
                       )}
                     </div>
                   </div>
+                  )}
 
                   <p id="payment-section-note" className="text-sm text-ink-mute">
                     Registration is confirmed only after payment. This form does not collect or confirm payments.
@@ -730,7 +735,7 @@ export function RegisterPage() {
                 <Link to="/programs" className="inline-flex min-h-11 items-center justify-center rounded-control border border-paper-edge px-5 py-2.5 font-medium text-ink transition-colors hover:bg-paper-deep active:bg-paper-edge">Cancel</Link>
                 <button type="submit" disabled={submitting || proofStatus === 'uploading'} className="flex min-h-11 items-center justify-center gap-2 rounded-control bg-burgundy px-6 py-2.5 font-medium text-white transition-colors hover:bg-burgundy-deep active:bg-burgundy-deep disabled:opacity-60">{submitting ? 'Submitting...' : 'Submit registration'}</button>
               </div>
-              {program.paymentRequired && proofStatus === 'uploading' && (
+              {PAYMENT_PROOF_ENABLED && program.paymentRequired && proofStatus === 'uploading' && (
                 <p role="status" aria-live="polite" className="text-right text-sm text-ink-mute">
                   Submit is paused until your payment proof finishes uploading.
                 </p>
