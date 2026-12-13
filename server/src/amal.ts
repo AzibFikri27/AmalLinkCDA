@@ -49,7 +49,6 @@ function buildVenue(venueName?: string, venueAddress?: string): string {
 
 export async function fetchProgramSnapshot(): Promise<{ programs: ProgramSnapshot[]; available: boolean }> {
   if (!isFirebaseAdminConfigured()) {
-    console.warn('[amal] Firebase Admin is not configured; returning empty snapshot.');
     return { programs: [], available: false };
   }
 
@@ -59,23 +58,20 @@ export async function fetchProgramSnapshot(): Promise<{ programs: ProgramSnapsho
   }
 
   try {
-    const snapshot = await firestore
-      .collection('projects')
-      .where('status', 'in', ['Open', 'Active'])
-      .get();
+    const snapshot = await firestore.collection('projects').where('status', 'in', ['Open', 'Active']).get();
 
     const programs: ProgramSnapshot[] = snapshot.docs
-      .map((doc) => {
+      .map((doc): ProgramSnapshot => {
         const data = doc.data();
         return {
-          title: String(data.title || '').trim() || 'Untitled program',
-          eventDate: formatEventDate(data.eventDate),
-          venue: buildVenue(data.venueName, data.venueAddress),
+          title: String(data.title || '').trim(),
+          eventDate: formatEventDate(data.eventDate as string | undefined),
+          venue: buildVenue(data.venueName as string | undefined, data.venueAddress as string | undefined),
           paymentRequired: data.paymentRequired === true,
-          notes: truncateNotes(data.notes),
+          notes: truncateNotes(data.notes as string | undefined),
         };
       })
-      .filter((p) => p.title && p.title !== 'Untitled program')
+      .filter((program) => Boolean(program.title))
       .sort((a, b) => (a.eventDate || '').localeCompare(b.eventDate || ''));
 
     return { programs, available: true };
