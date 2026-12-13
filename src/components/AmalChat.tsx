@@ -12,8 +12,13 @@ function generateMessageId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+/** Exit transition is 200ms; 20ms of slack matches SplashScreen. */
+const TRANSITION_MS = 220;
+
 export function AmalChat() {
   const [isOpen, setIsOpen] = useState(false);
+  const [isPanelMounted, setIsPanelMounted] = useState(false);
+  const [isVisible, setIsVisible] = useState(false);
   const [inputValue, setInputValue] = useState('');
   const [messages, setMessages] = useState<AmalMessage[]>([WELCOME_MESSAGE]);
   const [isLoading, setIsLoading] = useState(false);
@@ -22,7 +27,9 @@ export function AmalChat() {
   const panelId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const hasOpenedRef = useRef(false);
 
   const isAtBottomRef = useRef(true);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -68,10 +75,49 @@ export function AmalChat() {
   }, [isOpen]);
 
   useEffect(() => {
-    if (!isOpen) {
-      toggleRef.current?.focus();
+    if (isOpen) {
+      hasOpenedRef.current = true;
+      return;
     }
+    if (hasOpenedRef.current) toggleRef.current?.focus();
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    setIsPanelMounted(true);
+    // Mounting with the closed classes and flipping them on the next frame is what
+    // makes the entry transition run instead of being painted away in one commit.
+    const frame = requestAnimationFrame(() => setIsVisible(true));
+    return () => cancelAnimationFrame(frame);
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (isOpen || !isPanelMounted) return;
+
+    setIsVisible(false);
+
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      setIsPanelMounted(false);
+    };
+
+    const panel = panelRef.current;
+    const handleTransitionEnd = (event: TransitionEvent) => {
+      if (event.target === panel) finish();
+    };
+
+    panel?.addEventListener('transitionend', handleTransitionEnd);
+    const timer = setTimeout(finish, TRANSITION_MS);
+
+    return () => {
+      done = true;
+      clearTimeout(timer);
+      panel?.removeEventListener('transitionend', handleTransitionEnd);
+    };
+  }, [isOpen, isPanelMounted]);
 
   const submitMessage = async (text: string) => {
     const trimmed = text.trim();
@@ -133,23 +179,31 @@ export function AmalChat() {
         aria-expanded={isOpen}
         aria-haspopup="dialog"
         aria-controls={isOpen ? panelId : undefined}
-        className={`fixed right-4 z-40 flex items-center gap-2 rounded-full bg-burgundy px-4 py-3 font-semibold text-white shadow-elevated transition-transform hover:scale-[1.02] active:scale-[0.98] md:bottom-6 ${
-          isOpen ? 'hidden' : 'flex'
+        aria-hidden={isOpen || undefined}
+        data-visible={isOpen}
+        className={`fixed right-4 z-40 flex items-center gap-2 rounded-full bg-burgundy px-4 py-3 font-semibold text-white shadow-elevated transition-[opacity,transform] duration-200 ease-out hover:scale-[1.02] active:scale-[0.98] motion-reduce:transition-none md:bottom-6 ${
+          isOpen ? 'pointer-events-none scale-90 opacity-0' : 'scale-100 opacity-100'
         } bottom-[calc(5.25rem+env(safe-area-inset-bottom))]`}
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
         </svg>
-        <span>Chat with Amal</span>
+        <span>Chat with Amal AI</span>
       </button>
 
-      {isOpen && (
+      {isPanelMounted && (
         <div
+          ref={panelRef}
           id={panelId}
           role="dialog"
           aria-modal="true"
           aria-label="Amal chat"
-          className="fixed inset-x-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-50 flex max-h-[80vh] flex-col rounded-2xl bg-paper shadow-elevated md:bottom-6 md:right-6 md:left-auto md:w-[24rem]"
+          data-visible={isVisible}
+          className={`fixed inset-x-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-50 flex max-h-[80vh] origin-bottom flex-col rounded-2xl bg-paper shadow-elevated transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none md:bottom-6 md:right-6 md:left-auto md:w-[24rem] ${
+            isVisible
+              ? 'translate-y-0 scale-100 opacity-100'
+              : 'pointer-events-none translate-y-2.5 scale-95 opacity-0'
+          }`}
         >
           <div className="flex items-center justify-between border-b border-paper-edge px-4 py-3">
             <div className="flex items-center gap-2.5">
@@ -159,7 +213,7 @@ export function AmalChat() {
                 </svg>
               </span>
               <div>
-                <p className="font-semibold text-ink">Amal</p>
+                <p className="font-semibold text-ink">Amal AI</p>
                 <p className="text-xs text-ink-soft">Assistant AmalLink</p>
               </div>
             </div>
