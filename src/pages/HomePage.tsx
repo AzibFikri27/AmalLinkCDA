@@ -1,33 +1,28 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CtaCardList } from '../components/CtaCardList';
+import { NetworkMark } from '../components/NetworkMark';
 import { ProgramCard, isProgramCompleted } from '../components/ProgramCard';
 import { ctaItems } from '../data/ctaItems';
 import type { Program } from '../types/program';
 import { fetchActivePrograms, formatEventDate } from '../services/programService';
 
-// The hero's identity mark: three linked people from the logo, redrawn small.
-function NetworkMark() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
-      <circle cx="16" cy="9" r="3.4" />
-      <circle cx="8" cy="22" r="3.4" />
-      <circle cx="24" cy="22" r="3.4" />
-      <path d="m14.4 12 1.6 3.4 1.6-3.4" />
-      <path d="m9.6 20 2.4-2" />
-      <path d="m22.4 20-2.4-2" />
-      <path d="M11.4 22h9.2" />
-    </svg>
-  );
+interface HomePageProps {
+  initialPrograms?: Program[] | null;
+  initialError?: string | null;
 }
 
-export function HomePage() {
-  const [activePrograms, setActivePrograms] = useState<Program[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+export function HomePage({ initialPrograms = null, initialError = null }: HomePageProps = {}) {
+  const [activePrograms, setActivePrograms] = useState<Program[]>(initialPrograms ?? []);
+  const [loading, setLoading] = useState(initialPrograms === null && initialError === null);
+  const [error, setError] = useState<string | null>(initialError);
   const isMounted = useRef(true);
+  const heroRef = useRef<HTMLElement>(null);
+  const hasSeeded = useRef(initialPrograms !== null || initialError !== null);
+  const heroSettled = useRef(false);
 
   const loadPrograms = useCallback(async () => {
+    hasSeeded.current = false;
     setLoading(true);
     setError(null);
     try {
@@ -42,9 +37,47 @@ export function HomePage() {
 
   useEffect(() => {
     isMounted.current = true;
-    loadPrograms();
+    if (!hasSeeded.current) loadPrograms();
     return () => { isMounted.current = false; };
   }, [loadPrograms]);
+
+  // Hero settle plays once, when the splash leaves the DOM after a cold load.
+  // The mount frame is skipped because the splash is still in the tree then.
+  // Guarded by a ref so retries, StrictMode re-mounts and later renders do not
+  // re-animate the hero. Skipped under reduced motion: the global CSS rule
+  // cannot reach WAAPI.
+  const settleHero = useCallback(() => {
+    if (heroSettled.current) return;
+    if (document.querySelector('[role="status"][data-visible]')) return;
+    const hero = heroRef.current;
+    if (!hero) return;
+    heroSettled.current = true;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    hero.animate(
+      [
+        { opacity: 0, transform: 'translateY(8px)' },
+        { opacity: 1, transform: 'translateY(0)' },
+      ],
+      { duration: 200, easing: 'ease-out' },
+    );
+  }, []);
+
+  useEffect(() => {
+    let frame = 0;
+    const observer = new MutationObserver((records) => {
+      const splashLeft = records.some((record) =>
+        Array.from(record.removedNodes).some((node) =>
+          node instanceof HTMLElement && node.matches('[role="status"][data-visible]'),
+        ),
+      );
+      if (splashLeft) frame = requestAnimationFrame(settleHero);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [settleHero]);
 
   // Only programs still open may be the hero or carry a Register CTA.
   const openPrograms = activePrograms.filter((program) => !isProgramCompleted(program));
@@ -94,7 +127,7 @@ export function HomePage() {
               )}
 
               {!loading && !error && featured && (
-                <article className="overflow-hidden rounded-frame border border-paper-edge bg-paper-deep shadow-elevated">
+                <article ref={heroRef} className="overflow-hidden rounded-frame border border-paper-edge bg-paper-deep shadow-elevated">
                   {featured.imageDataUrl && (
                     <div className="aspect-[16/9] overflow-hidden bg-white">
                       <img src={featured.imageDataUrl} alt={featured.title} width="1000" height="563" loading="eager" fetchPriority="high" className="h-full w-full object-contain" />

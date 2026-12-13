@@ -36,6 +36,13 @@
   --shadow-elevated: 0 18px 40px -24px rgb(42 33 36 / 30%);
 }
 
+/* Splash bootstrap. The three nodes breathe together so the cold load reads as
+   "the app is waking up", not as three separate spinners. */
+@keyframes splash-node {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(0.72); opacity: 0.55; }
+}
+
 @layer base {
   *, *::before, *::after {
     box-sizing: border-box;
