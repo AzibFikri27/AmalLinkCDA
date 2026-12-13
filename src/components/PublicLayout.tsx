@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
+import { AmalChat } from './AmalChat';
 import { AppStatus } from './AppStatus';
 
 // Hand-drawn 24 viewBox marks: a house for Home, the logo's three connected
@@ -49,6 +50,8 @@ export function PublicLayout({ children }: { children: ReactNode }) {
           <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-4">{navigation.map((item) => <Link key={item.to} to={item.to} className="inline-flex min-h-11 items-center rounded-control text-sm font-semibold text-burgundy hover:underline active:bg-paper-edge">{item.label}</Link>)}</nav>
         </div>
       </footer>
+
+      <AmalChat />
 
       <nav aria-label="Mobile navigation" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-paper-edge bg-paper pb-[env(safe-area-inset-bottom)] md:hidden">
         {navigation.map((item) => (

@@ -2,10 +2,12 @@ import './loadEnv.js';
 import cors from 'cors';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
-import { getServerConfig, isDriveUploadConfigured, isMailerConfigured } from './config.js';
+import { getServerConfig, isAmalConfigured, isDriveUploadConfigured, isMailerConfigured } from './config.js';
+import { generateAmalReply } from './amal.js';
 import { uploadPaymentProof } from './driveUploader.js';
 import { validatePaymentProofPayload } from './driveValidation.js';
 import { sendRegistrationConfirmationEmail, verifyMailerConnection } from './mailer.js';
+import { validateAmalChatPayload } from './amalValidation.js';
 import { validateConfirmationPayload } from './validation.js';
 
 const app = express();
@@ -60,6 +62,14 @@ const paymentProofLimiter = rateLimit({
   message: { ok: false, error: 'Too many payment proof uploads. Please try again later.' },
 });
 
+const amalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { ok: false, error: 'Too many messages. Please try again later.' },
+});
+
 // Payment proof bodies carry a base64 file; this route needs a larger limit than the rest of the API.
 const paymentProofBodyParser = express.json({ limit: '5mb' });
 
@@ -68,6 +78,7 @@ app.get('/api/health', (_req, res) => {
     ok: true,
     mailerConfigured: isMailerConfigured(),
     driveUploadConfigured: isDriveUploadConfigured(),
+    amalConfigured: isAmalConfigured(),
   });
 });
 
@@ -150,6 +161,36 @@ app.post(
     }
   }
 );
+
+app.post('/api/amal/chat', amalLimiter, async (req, res) => {
+  const validation = validateAmalChatPayload(req.body);
+  if (!validation.ok) {
+    res.status(400).json({ ok: false, error: validation.error });
+    return;
+  }
+
+  if (!isAmalConfigured()) {
+    res.status(503).json({
+      ok: false,
+      error: 'Amal is not available right now.',
+    });
+    return;
+  }
+
+  const { data } = validation;
+
+  try {
+    const reply = await generateAmalReply({ message: data.message, history: data.history });
+    res.json({ reply });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Failed to generate reply.';
+    console.error('[amal] Failed to generate reply:', message);
+    res.status(502).json({
+      ok: false,
+      error: 'Amal could not respond right now. Please try again in a moment.',
+    });
+  }
+});
 
 app.use(
   (
