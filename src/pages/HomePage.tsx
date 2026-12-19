@@ -15,14 +15,43 @@ interface HomePageProps {
   initialError?: string | null;
 }
 
+const heroVideo = new URL('../media/gemini_generated_video.mp4', import.meta.url).href;
+
 export function HomePage({ initialPrograms = null, initialError = null }: HomePageProps = {}) {
   const [activePrograms, setActivePrograms] = useState<Program[]>(initialPrograms ?? []);
   const [loading, setLoading] = useState(initialPrograms === null && initialError === null);
   const [error, setError] = useState<string | null>(initialError);
   const isMounted = useRef(true);
   const heroRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const hasSeeded = useRef(initialPrograms !== null || initialError !== null);
   const heroSettled = useRef(false);
+  const [videoPlaying, setVideoPlaying] = useState(false);
+  // Decided on the first render, not in an effect: a user who skips video must
+  // never see the <video> mount, or the browser would start fetching the mp4.
+  const [reduceVideo] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    return prefersReduced || conn?.saveData === true;
+  });
+
+  useEffect(() => {
+    if (reduceVideo) return;
+    const video = videoRef.current;
+    if (!video) return;
+    const tryPlay = () => {
+      video.muted = true;
+      video.play().catch(() => {});
+    };
+    tryPlay();
+    // Browsers suspend a backgrounded tab's autoplay; pick it back up on return.
+    const onVisibility = () => {
+      if (!document.hidden && video.paused) tryPlay();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [reduceVideo]);
 
   const loadPrograms = useCallback(async () => {
     hasSeeded.current = false;
@@ -89,7 +118,23 @@ export function HomePage({ initialPrograms = null, initialError = null }: HomePa
   return (
     <>
       <section aria-labelledby="home-heading" className="relative overflow-hidden surface-dark">
-        <div className="mx-auto grid w-full max-w-6xl gap-8 px-5 pb-10 pt-8 sm:px-8 sm:pb-14 sm:pt-12 lg:grid-cols-[0.85fr_1.15fr] lg:items-center lg:gap-12 lg:pb-20 lg:pt-16">
+        {!reduceVideo && (
+          <video
+            ref={videoRef}
+            aria-hidden="true"
+            tabIndex={-1}
+            muted
+            loop
+            playsInline
+            preload="metadata"
+            src={heroVideo}
+            onPlaying={() => setVideoPlaying(true)}
+            onError={() => setVideoPlaying(false)}
+            className={`pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ease-out motion-reduce:transition-none ${videoPlaying ? 'opacity-100' : 'opacity-0'}`}
+          />
+        )}
+        <div aria-hidden="true" className="hero-scrim absolute inset-0" />
+        <div className="relative mx-auto grid w-full max-w-6xl gap-8 px-5 pb-10 pt-8 sm:px-8 sm:pb-14 sm:pt-12 lg:grid-cols-[0.85fr_1.15fr] lg:items-center lg:gap-12 lg:pb-20 lg:pt-16">
           <div>
             <h1 id="home-heading" className="max-w-3xl text-display text-on-dark">Find and join community programs near you.</h1>
             <p className="measure mt-6 text-lg leading-8 text-on-dark-soft">AmalLink connects you to community programs and activities that are open for registration. Browse what is available and sign up for the one that fits you.</p>

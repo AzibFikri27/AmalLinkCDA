@@ -244,7 +244,8 @@
   }
 
   /* Readability scrim, not decoration: guarantees AA for paper text over an
-     arbitrary program photo. The opaque 85% side holds the headline. */
+     arbitrary program photo or the Home hero backdrop video. The opaque 85%
+     side holds the headline. */
   .hero-scrim {
     background-image: linear-gradient(
       100deg,
