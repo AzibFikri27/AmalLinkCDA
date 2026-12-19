@@ -38,11 +38,11 @@ export function SplashScreen({ visible, onExited }: { visible: boolean; onExited
       role="status"
       aria-live="polite"
       data-visible={visible}
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-paper px-6 text-center transition-opacity duration-200 ease-out data-[visible=false]:pointer-events-none data-[visible=false]:opacity-0 motion-reduce:transition-none"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-paper px-6 text-center transition-opacity duration-200 ease-out data-[visible=false]:pointer-events-none data-[visible=false]:opacity-0 motion-reduce:transition-none"
     >
       <SplashMark />
       <div>
-        <p className="font-display text-2xl text-burgundy sm:text-3xl">AmalLink</p>
+        <p className="text-title font-display text-burgundy">AmalLink</p>
         <p className="mt-1 text-sm text-ink-soft">Community programs and participation.</p>
       </div>
       <span className="sr-only">AmalLink is getting ready.</span>
@@ -51,9 +51,11 @@ export function SplashScreen({ visible, onExited }: { visible: boolean; onExited
 }
 
 // Nodes breathe in a 0/160/320ms stagger: three people waking together, not
-// three spinners. Each node is wrapped in a <g> so its own origin scales it and
-// the shared geometry from NetworkMark stays untouched. Motion is the
-// "initializing" affordance (MOTION 2); reduced motion snaps it.
+// three spinners. Each node is wrapped in a <g> so its own origin scales it.
+// This geometry is a copy of ThreeNodeMotif's mark; keep the two in sync. It is
+// duplicated because the splash drives its own keyframes (splash-node) rather
+// than the loading mark's. Motion is the "initializing" affordance (MOTION 2);
+// reduced motion snaps it.
 function SplashMark() {
   const node = 'origin-center animate-[splash-node_1.4s_ease-in-out_infinite] motion-reduce:animate-none';
   return (

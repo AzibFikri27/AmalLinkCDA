@@ -3,6 +3,7 @@
 @theme {
   /* Paper and ink */
   --color-paper: #faf6ef;
+  --color-paper-soft: #f6efe3;
   --color-paper-deep: #f2eadc;
   --color-paper-edge: #e6dac7;
   --color-ink: #2a2124;
@@ -14,6 +15,12 @@
   --color-burgundy-deep: #5e132c;
   --color-burgundy-wash: #fbeef1;
 
+  /* Dark shell (header, footer, hero). Solid values, not opacity, so every
+     pairing can be measured. paper on burgundy-deep is 12.14:1, on-dark-soft
+     9.29:1, paper ring on burgundy-deep 12.14:1. */
+  --color-on-dark: #faf6ef;
+  --color-on-dark-soft: #e9d6c8;
+
   /* Accent, one job: what is open and where to look next */
   --color-accent: #1e5e3a;
   --color-accent-wash: #e8f2ea;
@@ -21,9 +28,14 @@
   --font-display: Fraunces, Georgia, serif;
   --font-sans: "Public Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  /* Display scale, fluid so a phone is not a shrunken desktop */
+  /* Three-level display scale, fluid so a phone is not a shrunken desktop.
+     display: page heros. title: section leads and the featured title. section:
+     subsections. card-title: tiles. The middle step is what gives a page a
+     readable jump from hero to content instead of one flat drop. */
   --text-display: clamp(2.4rem, 7vw, 4rem);
   --text-display--line-height: 1.02;
+  --text-title: clamp(1.9rem, 4.5vw, 2.75rem);
+  --text-title--line-height: 1.1;
   --text-section: clamp(1.5rem, 3.4vw, 2rem);
   --text-section--line-height: 1.15;
   --text-card-title: 1.375rem;
@@ -43,12 +55,20 @@
   50% { transform: scale(0.72); opacity: 0.55; }
 }
 
+/* Loading mark. Same rhythm as the splash, a lighter swing so an in-page block
+   does not compete with the splash on a cold load. Only runs while data loads. */
+@keyframes breath-node {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(0.8); opacity: 0.5; }
+}
+
 @layer base {
   *, *::before, *::after {
     box-sizing: border-box;
   }
 
   html {
+    /* Light theme only: paper is part of the brand. Adding a toggle means both modes must pass contrast (R-34). */
     background: var(--color-paper);
     color-scheme: light;
   }
@@ -86,12 +106,22 @@
     outline-offset: 3px;
   }
 
+  /* Burgundy on burgundy-deep is 1.29:1, invisible. paper keeps the ring at
+     12.14:1 on every dark surface. */
+  .surface-dark :focus-visible {
+    outline-color: var(--color-on-dark);
+  }
+
   ::selection {
     background: var(--color-paper-deep);
     color: var(--color-ink);
   }
 
-  /* MOTION 2: motion is a navigation affordance only, never decoration */
+  /* MOTION 3: motion guides attention and confirms content as the user reads it.
+     Hover, press, load, splash and section scroll reveal are allowed. It stops
+     there: no parallax, no decorative loops, no motion that runs before the user
+     acts. Hero settle and SplashScreen own their own motion; scroll reveal is
+     separate and plays at most once per section. */
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;
@@ -99,5 +129,252 @@
       scroll-behavior: auto !important;
       transition-duration: 0.01ms !important;
     }
+
+    /* Hover-only motion is a transform, and the rule above only shortens its
+       duration, so a zoom or lift would still snap into place. Remove it.
+       !important because the component rules are emitted after this layer. */
+    .zoom-frame img,
+    .is-lift:hover,
+    .is-lift:focus-within {
+      transform: none !important;
+    }
+
+    /* Scroll reveal: a shortened transition still jumps from 12px down, so the
+       hidden state has to be removed outright. Children need it too, or a
+       stagger would animate after the parent has already snapped in. */
+    .reveal,
+    .reveal-child {
+      opacity: 1 !important;
+      transform: none !important;
+      transition: none !important;
+      will-change: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* MOTION 2 p. card lift. Hover only exists on a real pointer; the press
+     feedback below is what a touch user gets instead. Border colour is a
+     utility on the element (`hover:border-burgundy/40`) so it beats the base
+     border in Tailwind's utilities layer; this class only moves the card. */
+  .is-lift {
+    transition: transform 150ms ease-out, border-color 150ms ease-out;
+  }
+
+  @media (hover: hover) {
+    .is-lift:hover,
+    .is-lift:focus-within {
+      transform: translateY(-2px);
+    }
+  }
+
+  /* Tap feedback for the plain editoral links (no fill to darken, so only the
+     background shifts to prove the tap registered). */
+  .press-soft:active {
+    background-color: var(--color-paper-edge);
+  }
+
+  /* Image zoom. CSS cannot know when an image finished loading, so a not-yet
+     loaded image would zoom a broken box; wait for the fade before arming it. */
+  .zoom-frame {
+    overflow: hidden;
+  }
+
+  .zoom-frame img {
+    transition: transform 300ms ease-out, opacity 200ms ease-out;
+  }
+
+  @media (hover: hover) {
+    .zoom-frame.is-ready:hover img {
+      transform: scale(1.03);
+    }
+  }
+
+  /* Image fade. The class arrives once onLoad fires (a cached image may never
+     paint through a CSS-only transition), and the <img> keeps its intrinsic
+     size, so the fade cannot shift layout. */
+  .reveal-img {
+    opacity: 0;
+  }
+
+  .reveal-img.is-ready {
+    opacity: 1;
+  }
+
+  /* MOTION 3 scroll reveal. Fade plus a 12px rise, played once: the section is
+     already in the DOM and always keeps its height, so this confirms content as
+     it arrives without moving the layout. The hook decides whether an element
+     animates or snaps (anything already on screen snaps), and adds
+     `is-revealed` — without it the element stays at the hidden state. */
+  .reveal {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+    transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
+                transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity, transform;
+  }
+
+  .reveal.is-revealed {
+    opacity: 1;
+    transform: none;
+    will-change: auto;
+  }
+
+  /* Stagger rows and cards from the parent's reveal, not their own observer:
+     one observer per section, one unobserve per section. The baseline matches
+     .reveal so a child never paints before the parent fires. */
+  .reveal-child {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+    transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
+                transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .reveal.is-revealed .reveal-child {
+    opacity: 1;
+    transform: none;
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
+  /* One dark surface family: header, footer, hero, dark CTA. The shell is
+     burgundy-deep, never black, so the page still reads warm. */
+  .surface-dark {
+    background: var(--color-burgundy-deep);
+    color: var(--color-on-dark);
+  }
+
+  /* Readability scrim, not decoration: guarantees AA for paper text over an
+     arbitrary program photo. The opaque 85% side holds the headline. */
+  .hero-scrim {
+    background-image: linear-gradient(
+      100deg,
+      rgb(94 19 44 / 0.96) 0%,
+      rgb(94 19 44 / 0.85) 40%,
+      rgb(94 19 44 / 0.35) 72%,
+      rgb(94 19 44 / 0) 100%
+    );
+  }
+
+  /* One button system. Before this, 8+ ad-hoc class strings drifted between
+     screens; these share the shape (44px target, control radius, press and
+     colour motion) so a button reads the same everywhere. Variants only swap
+     fill and border. */
+  .btn-primary,
+  .btn-secondary,
+  .btn-quiet,
+  .btn-on-dark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    border-radius: var(--radius-control);
+    padding: 0.625rem 1.25rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    transition: background-color 150ms ease-out, transform 150ms ease-out, border-color 150ms ease-out;
+  }
+
+  .btn-primary:active,
+  .btn-secondary:active,
+  .btn-on-dark:active {
+    transform: translateY(1px);
+  }
+
+  .btn-primary {
+    background-color: var(--color-burgundy);
+    color: #ffffff;
+  }
+
+  .btn-primary:hover {
+    background-color: var(--color-burgundy-deep);
+  }
+
+  .btn-primary:active {
+    background-color: var(--color-burgundy-deep);
+  }
+
+  .btn-secondary {
+    background-color: var(--color-paper);
+    border: 1px solid var(--color-burgundy);
+    color: var(--color-burgundy);
+  }
+
+  .btn-secondary:hover {
+    background-color: var(--color-burgundy-wash);
+  }
+
+  .btn-secondary:active {
+    background-color: var(--color-paper-edge);
+  }
+
+  /* Text link for the least-weighted action. Underline offset keeps the hit
+     area tall without a box, so it sits calmly beside the filled buttons. */
+  .btn-quiet {
+    background-color: transparent;
+    color: var(--color-burgundy);
+    text-decoration: underline;
+    text-decoration-color: rgb(122 30 58 / 0.3);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  .btn-quiet:hover {
+    text-decoration-color: var(--color-burgundy);
+  }
+
+  /* On a dark surface the paper fill becomes the primary action. */
+  .btn-on-dark {
+    background-color: var(--color-paper);
+    color: var(--color-burgundy-deep);
+  }
+
+  .btn-on-dark:hover {
+    background-color: var(--color-paper-deep);
+  }
+
+  .btn-on-dark:active {
+    background-color: var(--color-paper-edge);
+  }
+
+  /* One shared meta/label voice (eyebrows, dates, captions, section counts).
+     No tracking: the brand reads warm, not technical. */
+  .meta {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  /* Prose measure. Long lines are the current readability weakness; 62ch keeps
+     paragraphs scannable on a wide canvas without shrinking them on a phone. */
+  .measure {
+    max-width: 62ch;
+  }
+
+  /* Filled active chip for the desktop header nav. Its language differs from the
+     mobile bar indicator on purpose: a chip for the top nav, a bar for the
+     bottom tabs, so the two navs never look like the same pattern twice. */
+  .nav-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    border-radius: var(--radius-control);
+    padding: 0.5rem 0.875rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-on-dark-soft);
+    transition: background-color 150ms ease-out, color 150ms ease-out;
+  }
+
+  .nav-chip:hover {
+    background-color: rgb(250 246 239 / 0.1);
+    color: var(--color-on-dark);
+  }
+
+  .nav-chip[aria-current="page"] {
+    background-color: var(--color-burgundy);
+    color: var(--color-on-dark);
   }
 }

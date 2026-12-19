@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CtaCardList } from '../components/CtaCardList';
-import { NetworkMark } from '../components/NetworkMark';
-import { ProgramCard, isProgramCompleted } from '../components/ProgramCard';
-import { ctaItems } from '../data/ctaItems';
+import { EditorialLink } from '../components/EditorialLink';
+import { LoadingMotif } from '../components/LoadingMotif';
+import { ProgramFeatured } from '../components/ProgramFeatured';
+import { ProgramRow } from '../components/ProgramRow';
+import { Reveal } from '../components/Reveal';
+import { ThreeNodeMotif } from '../components/ThreeNodeMotif';
 import type { Program } from '../types/program';
-import { fetchActivePrograms, formatEventDate } from '../services/programService';
+import { fetchActivePrograms } from '../services/programService';
+import { isProgramCompleted } from '../components/ProgramCard';
 
 interface HomePageProps {
   initialPrograms?: Program[] | null;
@@ -17,7 +20,7 @@ export function HomePage({ initialPrograms = null, initialError = null }: HomePa
   const [loading, setLoading] = useState(initialPrograms === null && initialError === null);
   const [error, setError] = useState<string | null>(initialError);
   const isMounted = useRef(true);
-  const heroRef = useRef<HTMLElement>(null);
+  const heroRef = useRef<HTMLDivElement>(null);
   const hasSeeded = useRef(initialPrograms !== null || initialError !== null);
   const heroSettled = useRef(false);
 
@@ -79,131 +82,101 @@ export function HomePage({ initialPrograms = null, initialError = null }: HomePa
     };
   }, [settleHero]);
 
-  // Only programs still open may be the hero or carry a Register CTA.
+  // Only programs still open may be the featured card or carry a Register CTA.
   const openPrograms = activePrograms.filter((program) => !isProgramCompleted(program));
-  const completedPrograms = activePrograms.length - openPrograms.length;
   const [featured, ...rest] = openPrograms;
-  const featuredDate = featured ? formatEventDate(featured.eventDate) : null;
-  const showHeroLabel = loading || error !== null || Boolean(featured);
 
   return (
     <>
-      <section aria-labelledby="home-heading" className="border-b border-paper-edge bg-paper">
-        <div className="mx-auto grid w-full max-w-6xl gap-8 px-5 pb-12 pt-8 sm:px-8 sm:pb-16 sm:pt-14 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-14 lg:py-20">
-          <div className="order-last lg:order-first">
-            <h1 id="home-heading" className="max-w-3xl text-display text-burgundy-deep">
-              Find and join community programs near you.
-            </h1>
-            <p className="mt-6 max-w-2xl text-lg leading-8 text-ink-soft">
-              AmalLink connects you to community programs and activities that are open for registration. Browse what is available and sign up for the one that fits you.
-            </p>
-            <Link to="/programs" className="mt-8 inline-flex min-h-12 items-center justify-center rounded-control bg-burgundy px-6 py-3 font-semibold text-white transition-colors hover:bg-burgundy-deep active:bg-burgundy-deep">
-              Browse open programs
-            </Link>
+      <section aria-labelledby="home-heading" className="relative overflow-hidden surface-dark">
+        <div className="mx-auto grid w-full max-w-6xl gap-8 px-5 pb-10 pt-8 sm:px-8 sm:pb-14 sm:pt-12 lg:grid-cols-[0.85fr_1.15fr] lg:items-center lg:gap-12 lg:pb-20 lg:pt-16">
+          <div>
+            <h1 id="home-heading" className="max-w-3xl text-display text-on-dark">Find and join community programs near you.</h1>
+            <p className="measure mt-6 text-lg leading-8 text-on-dark-soft">AmalLink connects you to community programs and activities that are open for registration. Browse what is available and sign up for the one that fits you.</p>
+            <Link to="/programs" className="btn-on-dark mt-8">Browse open programs</Link>
           </div>
 
-          <div className="order-first min-w-0 lg:order-last">
-            {showHeroLabel && (
-              <p className="flex items-center gap-2 text-[0.8125rem] font-semibold text-accent">
-                <NetworkMark />
-                <span>Next session</span>
-              </p>
+          <div ref={heroRef} className="min-w-0">
+            {loading && <LoadingMotif message="Loading open programs..." className="min-h-64" />}
+
+            {!loading && error && (
+              <div role="alert" className="rounded-frame border border-burgundy/30 bg-burgundy-wash p-6 shadow-elevated">
+                <h2 className="text-xl text-burgundy-deep">Programs could not be loaded</h2>
+                <p className="mt-2 break-words text-sm text-burgundy-deep">{error}</p>
+                <button type="button" onClick={loadPrograms} className="btn-primary mt-5">Try again</button>
+              </div>
             )}
 
-            <div className="mt-3 rounded-frame text-ink">
-              {loading && (
-                <div aria-live="polite" className="flex min-h-64 flex-col justify-center rounded-frame border border-paper-edge bg-paper-deep px-6 py-12 text-center">
-                  <span className="mx-auto block h-7 w-7 animate-spin rounded-full border-[3px] border-burgundy border-r-transparent motion-reduce:animate-none" role="status"><span className="sr-only">Loading open programs...</span></span>
-                  <p className="mt-4 font-medium text-ink-soft">Loading open programs...</p>
-                </div>
-              )}
+            {!loading && !error && featured && <ProgramFeatured variant="hero" program={featured} registerTo={`/programs/${featured.id}/register`} priority />}
 
-              {!loading && error && (
-                <div role="alert" className="rounded-frame border border-burgundy/30 bg-burgundy-wash p-6 shadow-elevated">
-                  <h2 className="text-xl text-burgundy-deep">Programs could not be loaded</h2>
-                  <p className="mt-2 break-words text-sm text-burgundy-deep">{error}</p>
-                  <button type="button" onClick={loadPrograms} className="mt-5 min-h-11 rounded-control bg-burgundy px-5 py-2 font-semibold text-white transition-colors hover:bg-burgundy-deep">Try again</button>
-                </div>
-              )}
-
-              {!loading && !error && featured && (
-                <article ref={heroRef} className="overflow-hidden rounded-frame border border-paper-edge bg-paper-deep shadow-elevated">
-                  {featured.imageDataUrl && (
-                    <div className="aspect-[16/9] overflow-hidden bg-white">
-                      <img src={featured.imageDataUrl} alt={featured.title} width="1000" height="563" loading="eager" fetchPriority="high" className="h-full w-full object-contain" />
-                    </div>
-                  )}
-                  <div className="p-6 sm:p-7">
-                    <h2 className="break-words text-[1.5rem] leading-snug text-ink sm:text-[1.75rem]">{featured.title}</h2>
-                    <span aria-hidden="true" className="mt-3 block h-px w-14 bg-accent" />
-                    <dl className="mt-4 space-y-1.5 text-sm text-ink-soft">
-                      {featuredDate && <div><dt className="inline text-[0.8125rem] font-semibold text-ink-mute">Next session: </dt><dd className="inline break-words">{featuredDate}</dd></div>}
-                      {featured.venueName && <div><dt className="inline text-[0.8125rem] font-semibold text-ink-mute">Venue: </dt><dd className="inline break-words">{featured.venueName}{featured.venueAddress ? `, ${featured.venueAddress}` : ''}</dd></div>}
-                    </dl>
-                    <Link to={`/programs/${featured.id}/register`} className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-control bg-burgundy px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-burgundy-deep active:bg-burgundy-deep">
-                      Register for this program
-                    </Link>
-                  </div>
-                </article>
-              )}
-
-              {!loading && !error && !featured && (
-                <div className="rounded-frame border border-paper-edge bg-paper-deep px-6 py-12 text-center shadow-elevated">
-                  <h2 className="text-xl text-ink">No programs are open right now</h2>
-                  <p className="mx-auto mt-2 max-w-lg text-ink-soft">{completedPrograms > 0 ? 'Past programs are still listed on the full programs page.' : 'Check the full programs page for the latest availability or refresh the list later.'}</p>
-                  <Link to="/programs" className="mt-6 inline-flex min-h-11 items-center rounded-control border border-burgundy px-5 py-2 font-semibold text-burgundy transition-colors hover:bg-burgundy-wash">Check program availability</Link>
-                </div>
-              )}
-            </div>
+            {!loading && !error && !featured && (
+              <div className="rounded-frame border border-on-dark/20 bg-burgundy px-6 py-12 text-center">
+                <h2 className="text-xl text-on-dark">No programs are open right now</h2>
+                <p className="mx-auto mt-2 max-w-lg text-on-dark-soft">New sessions will appear here once they open. Past programs stay listed on the full programs page.</p>
+              </div>
+            )}
           </div>
         </div>
       </section>
 
-      <div className="mx-auto w-full max-w-6xl px-5 py-12 sm:px-8 sm:py-16">
-        <section aria-labelledby="active-programs-heading">
-          <div className="mb-7 flex flex-col gap-4 border-b border-paper-edge pb-5 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h2 id="active-programs-heading" className="text-section text-burgundy-deep">Open programs</h2>
-              <p className="mt-2 text-ink-soft">Current opportunities accepting participant registrations.</p>
+      <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
+        {!error && rest.length > 0 && (
+          <section aria-labelledby="active-programs-heading">
+            <div className="flex flex-col gap-3 border-b border-paper-edge pb-5 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="meta text-accent">{rest.length === 1 ? '1 more program open' : `${rest.length} more programs open`}</p>
+                <h2 id="active-programs-heading" className="mt-1 text-title text-burgundy-deep">Also open for registration</h2>
+              </div>
+              <Link to="/programs" className="btn-quiet shrink-0 text-sm">View all programs</Link>
             </div>
-            <Link to="/programs" className="inline-flex min-h-11 shrink-0 items-center rounded-control text-sm font-semibold text-burgundy hover:underline">View all programs</Link>
+            {/* A schedule, not a card wall: each row is a scannable line with the
+                date held in a tabular column so a run of programs lines up. */}
+            <Reveal as="ul" stagger className="mt-5 flex list-none flex-col gap-3 p-0">
+              {rest.map((program) => (
+                <ProgramRow key={program.id} program={program} registerTo={`/programs/${program.id}/register`} />
+              ))}
+            </Reveal>
+          </section>
+        )}
+
+        {!error && (
+          <section aria-labelledby="explore-heading" className="mt-16 sm:mt-24">
+            <p className="meta text-accent">Every program, one place</p>
+            <h2 id="explore-heading" className="mt-1 text-title text-burgundy-deep">Keep exploring</h2>
+            <Reveal as="div" stagger staggerStep={80} className="mt-6 grid gap-4 lg:grid-cols-[1.6fr_1fr] lg:items-stretch">
+              <EditorialLink
+                variant="large"
+                route="/programs"
+                title="Every program in one place"
+                description="Look through everything AmalLink is running, including programs that have finished and programs open for registration now."
+                actionText="Browse open programs"
+                count={openPrograms.length || null}
+              />
+              <EditorialLink
+                variant="small"
+                route="/news"
+                title="Community news"
+                description="Announcements and updates from AmalLink community initiatives."
+                actionText="Read community news"
+              />
+            </Reveal>
+          </section>
+        )}
+
+        {/* One closing band, not a second hero: the headline drops to the section
+            step and only the motif and the details carry it, so it does not
+            repeat the hero's composition. */}
+        <Reveal as="section" aria-labelledby="join-cta-heading" className="surface-dark relative mt-16 overflow-hidden rounded-frame px-6 py-12 sm:mt-24 sm:px-10 sm:py-16">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 lg:block">
+            <ThreeNodeMotif variant="backdrop" size={520} className="absolute -right-12 top-1/2 -translate-y-1/2 text-on-dark/10" />
           </div>
-
-          {loading && (
-            <div className="rounded-card border border-paper-edge bg-paper-deep px-6 py-12 text-center" role="status">
-              <span className="mx-auto block h-7 w-7 animate-spin rounded-full border-[3px] border-burgundy border-r-transparent motion-reduce:animate-none" aria-hidden="true" />
-              <p className="mt-4 font-medium text-ink-soft">Loading open programs...</p>
-            </div>
-          )}
-
-          {!loading && error && (
-            <div className="rounded-card border border-burgundy/30 bg-burgundy-wash p-6" role="alert">
-              <h3 className="text-lg text-burgundy-deep">Programs could not be loaded</h3>
-              <p className="mt-2 break-words text-sm text-burgundy-deep">{error}</p>
-              <button type="button" onClick={loadPrograms} className="mt-5 min-h-11 rounded-control bg-burgundy px-5 py-2 font-semibold text-white transition-colors hover:bg-burgundy-deep">Try again</button>
-            </div>
-          )}
-
-          {!loading && !error && activePrograms.length === 0 && (
-            <div className="rounded-card border border-paper-edge bg-paper-deep px-6 py-12 text-center">
-              <h3 className="text-xl text-ink">No programs are open right now</h3>
-              <p className="mx-auto mt-2 max-w-lg text-ink-soft">Check the full programs page for the latest availability or refresh the list later.</p>
-              <Link to="/programs" className="mt-6 inline-flex min-h-11 items-center rounded-control border border-burgundy px-5 py-2 font-semibold text-burgundy transition-colors hover:bg-burgundy-wash">Check program availability</Link>
-            </div>
-          )}
-
-          {!loading && !error && rest.length > 0 && (
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-              {rest.map((program) => <ProgramCard key={program.id} program={program} titleAs="h3" registerTo={`/programs/${program.id}/register`} />)}
-            </div>
-          )}
-        </section>
-
-        <section aria-labelledby="explore-heading" className="mt-16 sm:mt-20">
-          <h2 id="explore-heading" className="text-section text-burgundy-deep">More from AmalLink</h2>
-          <p className="mt-2 text-ink-soft">Browse the complete program list or visit the news page.</p>
-          <div className="mt-7"><CtaCardList items={ctaItems} /></div>
-        </section>
+          <div className="relative max-w-2xl">
+            <p className="meta text-on-dark-soft">One form to join</p>
+            <h2 id="join-cta-heading" className="mt-1 text-section text-on-dark">Joining takes one form</h2>
+            <p className="measure mt-3 text-lg leading-8 text-on-dark-soft">Pick a program that fits you, fill in your details, and you are registered. AmalLink will show the session date and venue before you start.</p>
+            <Link to="/programs" className="btn-on-dark mt-7">Browse open programs</Link>
+          </div>
+        </Reveal>
       </div>
     </>
   );

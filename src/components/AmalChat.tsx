@@ -164,7 +164,7 @@ export function AmalChat() {
   const bubbleClass = useMemo(
     () => ({
       user: 'self-end rounded-2xl rounded-tr-md bg-burgundy text-white px-4 py-2.5',
-      assistant: 'self-start rounded-2xl rounded-tl-md bg-white border border-paper-edge text-ink px-4 py-2.5 shadow-sm',
+      assistant: 'self-start rounded-2xl rounded-tl-md bg-paper-deep text-ink px-4 py-2.5',
       error: 'self-start rounded-2xl rounded-tl-md bg-burgundy-wash border border-burgundy/20 text-burgundy-deep px-4 py-3',
     }),
     []
@@ -172,23 +172,26 @@ export function AmalChat() {
 
   return (
     <>
+      {/* A round icon button, not a text pill: a floating text label competed with
+          every page's hero CTA, while a small speech button is the expected chat
+          affordance and leaves the shell calm. The name lives in aria-label. */}
       <button
         ref={toggleRef}
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
+        aria-label="Chat with Amal"
         aria-expanded={isOpen}
         aria-haspopup="dialog"
         aria-controls={isOpen ? panelId : undefined}
         aria-hidden={isOpen || undefined}
         data-visible={isOpen}
-        className={`fixed right-4 z-40 flex items-center gap-2 rounded-full bg-burgundy px-4 py-3 font-semibold text-white shadow-elevated transition-[opacity,transform] duration-200 ease-out hover:scale-[1.02] active:scale-[0.98] motion-reduce:transition-none md:bottom-6 ${
+        className={`fixed right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-burgundy text-white shadow-elevated transition-[opacity,transform] duration-200 ease-out hover:bg-burgundy-deep active:scale-[0.98] motion-reduce:transition-none md:bottom-6 ${
           isOpen ? 'pointer-events-none scale-90 opacity-0' : 'scale-100 opacity-100'
         } bottom-[calc(5.25rem+env(safe-area-inset-bottom))]`}
       >
-        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
         </svg>
-        <span>Chat with Amal AI</span>
       </button>
 
       {isPanelMounted && (
@@ -199,7 +202,7 @@ export function AmalChat() {
           aria-modal="true"
           aria-label="Amal chat"
           data-visible={isVisible}
-          className={`fixed inset-x-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-50 flex max-h-[80vh] origin-bottom flex-col rounded-2xl bg-paper shadow-elevated transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none md:bottom-6 md:right-6 md:left-auto md:w-[24rem] ${
+          className={`fixed inset-x-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-50 flex max-h-[80vh] origin-bottom flex-col overflow-hidden rounded-frame border border-paper-edge bg-paper shadow-elevated transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none md:bottom-6 md:right-6 md:left-auto md:w-[24rem] ${
             isVisible
               ? 'translate-y-0 scale-100 opacity-100'
               : 'pointer-events-none translate-y-2.5 scale-95 opacity-0'
@@ -279,7 +282,7 @@ export function AmalChat() {
                 onChange={(event) => setInputValue(event.target.value)}
                 placeholder="Type a message..."
                 disabled={isLoading}
-                className="min-h-11 flex-1 rounded-full border border-paper-edge bg-white px-4 text-sm text-ink placeholder:text-ink-mute focus:border-burgundy focus:outline-none focus:ring-2 focus:ring-burgundy/20 disabled:bg-paper-deep"
+                className="min-h-11 flex-1 rounded-full border border-paper-edge bg-paper-soft px-4 text-sm text-ink placeholder:text-ink-mute focus:border-burgundy focus:outline-none focus:ring-2 focus:ring-burgundy/20 disabled:bg-paper-deep"
               />
               <button
                 type="submit"

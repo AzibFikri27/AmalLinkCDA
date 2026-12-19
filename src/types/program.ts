@@ -7,6 +7,8 @@ export interface Program {
   status: 'Active' | 'Draft' | 'Completed' | 'Cancelled' | 'Open' | string;
   targetBudget?: number | null;
   notes?: string;
+  // Optional 16:9 image; when missing, cards use imageDataUrl poster fallback.
+  heroImageDataUrl?: string;
   imageDataUrl?: string;
   paymentRequired?: boolean;
   paymentQrDataUrl?: string;

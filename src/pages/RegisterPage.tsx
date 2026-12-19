@@ -10,6 +10,7 @@ import {
 import { sendConfirmationEmail } from '../services/emailService';
 import { uploadPaymentProof, validateProofFile } from '../services/paymentProofService';
 import { isProgramCompleted } from '../components/ProgramCard';
+import { useScrollReveal } from '../components/useScrollReveal';
 
 const EXTERNAL_URL = /^https:\/\/[^\s]+\.[^\s]+$/i;
 
@@ -61,6 +62,7 @@ export function RegisterPage() {
   const qrDialogRef = useRef<HTMLDivElement>(null);
   const qrOpenButtonRef = useRef<HTMLButtonElement>(null);
   const successHeadingRef = useRef<HTMLHeadingElement>(null);
+  const formReveal = useScrollReveal();
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -370,6 +372,11 @@ export function RegisterPage() {
 
       setEmailStatus(emailResult);
       setIsSuccess(true);
+      // The form column snaps in rather than fading: scrollTo and the focus
+      // move below would animate against a rising panel. Marking it revealed
+      // here (rather than in an effect) also keeps the target out of the
+      // layout effect's observer.
+      formReveal.revealNow();
       window.scrollTo({ top: 0 });
     } catch (error) {
       setSubmitError(
@@ -406,12 +413,12 @@ export function RegisterPage() {
           <button
             type="button"
             onClick={() => setRetryCount((value) => value + 1)}
-            className="mt-5 min-h-11 rounded-control bg-burgundy px-5 py-2 font-semibold text-white transition-colors hover:bg-burgundy-deep active:bg-burgundy-deep"
+            className="btn-primary mt-5"
           >
             Try again
           </button>
         </div>
-        <Link to="/programs" className="mt-5 inline-flex min-h-11 items-center rounded-control font-semibold text-burgundy hover:underline">Back to programs</Link>
+        <Link to="/programs" className="btn-quiet mt-5 text-sm">Back to programs</Link>
       </div>
     );
   }
@@ -421,7 +428,7 @@ export function RegisterPage() {
       <div className="mx-auto w-full max-w-5xl px-5 py-12 sm:px-8 sm:py-16">
         <h1 className="text-display text-burgundy-deep">Program not found</h1>
         <p className="mt-4 text-ink-soft">This program may have been removed or the link may be incorrect.</p>
-        <Link to="/programs" className="mt-6 inline-flex min-h-11 items-center rounded-control bg-burgundy px-5 py-2.5 font-semibold text-white transition-colors hover:bg-burgundy-deep active:bg-burgundy-deep">Back to programs</Link>
+        <Link to="/programs" className="btn-primary mt-6">Back to programs</Link>
       </div>
     );
   }
@@ -431,7 +438,7 @@ export function RegisterPage() {
       <div className="mx-auto w-full max-w-5xl px-5 py-12 sm:px-8 sm:py-16">
         <h1 className="break-words text-display text-burgundy-deep">Registration is closed</h1>
         <p className="mt-4 text-lg leading-8 text-ink-soft">The program <span className="font-semibold text-ink">{program.title}</span> has been completed and is no longer accepting registrations.</p>
-        <Link to="/programs" className="mt-6 inline-flex min-h-11 items-center rounded-control bg-burgundy px-5 py-2.5 font-semibold text-white transition-colors hover:bg-burgundy-deep active:bg-burgundy-deep">Back to programs</Link>
+        <Link to="/programs" className="btn-primary mt-6">Back to programs</Link>
       </div>
     );
   }
@@ -440,45 +447,50 @@ export function RegisterPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
-      <header className="mb-8 max-w-3xl">
-        <h1 className="break-words text-display text-burgundy-deep">Register for {program.title}</h1>
-        <p className="mt-4 text-lg leading-8 text-ink-soft">Share your contact details to register for this program.</p>
+      <header className="mb-8 border-b border-ink/15 pb-6">
+        <p className="meta text-accent">Registration</p>
+        <h1 className="mt-1 break-words text-title text-burgundy-deep">Register for {program.title}</h1>
+        <p className="measure mt-3 text-lg leading-8 text-ink-soft">Share your contact details to register for this program.</p>
       </header>
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-8">
-        <aside className="min-w-0 rounded-frame border border-paper-edge bg-paper-deep lg:sticky lg:top-24">
+      {/* The form is the focal column; the summary is a quiet sidebar (a
+          paper-deep band with a left hairline, no card border) so nothing on the
+          left competes with the form for weight. Source order stays summary
+          first, which also stacks it above the form on mobile. */}
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-10">
+        <aside className="min-w-0 overflow-hidden rounded-card bg-paper-deep lg:sticky lg:top-24">
           {program.imageDataUrl && (
             <button
               ref={previewOpenButtonRef}
               type="button"
               onClick={() => setPreviewing(true)}
               aria-label={`View image for ${program.title}`}
-              className="group/img block w-full cursor-zoom-in overflow-hidden rounded-t-frame bg-white"
+              className="group/img block w-full cursor-zoom-in overflow-hidden bg-white"
             >
               <img src={program.imageDataUrl} alt={program.title} width="1000" height="563" loading="eager" fetchPriority="high" className="aspect-[16/9] w-full object-contain transition-opacity group-hover/img:opacity-90 group-active/img:opacity-80 motion-reduce:transition-none" />
             </button>
           )}
-          <div className="space-y-5 p-5 sm:p-6">
+          <div className="space-y-5 border-l-2 border-burgundy/30 p-5 pl-5 sm:p-6">
             <div>
-              <p className="text-[0.8125rem] font-semibold text-accent">Program summary</p>
+              <p className="meta text-accent">Program summary</p>
               <h2 className="mt-2 break-words text-card-title text-ink">{program.title}</h2>
             </div>
             {(formattedDate || program.venueName) && (
               <dl className="space-y-3 border-t border-paper-edge pt-4 text-sm text-ink-soft">
-                {formattedDate && <div><dt className="font-semibold text-ink-mute">Next session</dt><dd className="mt-0.5 break-words">{formattedDate}</dd></div>}
-                {program.venueName && <div><dt className="font-semibold text-ink-mute">Venue</dt><dd className="mt-0.5 break-words">{program.venueName}{program.venueAddress ? `, ${program.venueAddress}` : ''}</dd></div>}
+                {formattedDate && <div><dt className="meta text-ink-mute">Next session</dt><dd className="mt-0.5 break-words">{formattedDate}</dd></div>}
+                {program.venueName && <div><dt className="meta text-ink-mute">Venue</dt><dd className="mt-0.5 break-words">{program.venueName}{program.venueAddress ? `, ${program.venueAddress}` : ''}</dd></div>}
               </dl>
             )}
             {program.notes && (
               <div className="border-t border-paper-edge pt-4">
-                <h3 className="font-sans text-sm font-semibold text-ink-mute">Program notes</h3>
+                <h3 className="meta text-ink-mute">Program notes</h3>
                 <p className="mt-1 whitespace-pre-line break-words text-sm leading-6 text-ink-soft">{program.notes}</p>
               </div>
             )}
           </div>
         </aside>
 
-        <section aria-label="Registration form" className="min-w-0 rounded-frame border border-paper-edge bg-paper p-5 shadow-elevated sm:p-7">
+        <section ref={formReveal.attach} aria-label="Registration form" className={`min-w-0 rounded-frame border border-paper-edge bg-paper p-5 shadow-elevated sm:p-7 ${formReveal.className}`}>
           {isSuccess ? (
             <div className="space-y-4 py-6 text-center" role="status">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent text-xl font-bold text-white" aria-hidden="true">&#10003;</div>
@@ -504,21 +516,22 @@ export function RegisterPage() {
                     href={program.whatsappGroupUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-control bg-burgundy px-5 py-2.5 font-semibold text-white transition-colors hover:bg-burgundy-deep active:bg-burgundy-deep"
+                    className="btn-primary mt-3 w-full"
                   >
                     Open WhatsApp group
                   </a>
                 </div>
               )}
               <div className="flex flex-col justify-center gap-3 pt-4 sm:flex-row">
-                <Link to="/programs" className="inline-flex min-h-11 items-center justify-center rounded-control bg-burgundy px-5 py-3 font-semibold text-white transition-colors hover:bg-burgundy-deep active:bg-burgundy-deep">Back to programs</Link>
-                <Link to="/programs" className="inline-flex min-h-11 items-center justify-center rounded-control border border-paper-edge px-5 py-3 font-semibold text-ink transition-colors hover:bg-paper-deep active:bg-paper-edge">Register for another program</Link>
+                <Link to="/programs" className="btn-primary">Back to programs</Link>
+                <Link to="/programs" className="btn-secondary">Register for another program</Link>
               </div>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-6">
+            <form onSubmit={handleSubmit} className="space-y-8">
               <div>
-                <h2 className="text-xl text-ink">Your contact information</h2>
+                <p className="meta text-accent">01</p>
+                <h2 className="mt-1 text-xl text-ink">Your contact information</h2>
                 <div className="mt-5 space-y-4">
                   {submitError && <div role="alert" className="rounded-control border border-burgundy/30 bg-burgundy-wash p-4 text-sm text-burgundy-deep">{submitError}</div>}
                   <div>
@@ -541,9 +554,10 @@ export function RegisterPage() {
                 </div>
               </div>
 
-              <div className="space-y-4 border-t border-paper-edge pt-5">
+              <div className="space-y-4 border-t border-paper-edge pt-6">
                 <div>
-                  <h2 className="text-xl text-ink">Guardian details</h2>
+                  <p className="meta text-accent">02</p>
+                  <h2 className="mt-1 text-xl text-ink">Guardian details</h2>
                   <p className="mt-1 text-sm leading-6 text-ink-soft">We contact your guardian (waris) if there is an emergency during the program.</p>
                 </div>
                 <div>
@@ -559,8 +573,11 @@ export function RegisterPage() {
               {loadingQuestions && <p className="py-4 text-sm text-ink-soft" role="status" aria-live="polite">Loading program-specific questions...</p>}
               {questionsError && <div className="rounded-control border border-burgundy/30 bg-burgundy-wash p-3 text-sm text-burgundy-deep" role="alert">Program questions could not be loaded. You can still submit your contact information. {questionsError}</div>}
               {questions.length > 0 && (
-                <div className="space-y-4 border-t border-paper-edge pt-5">
-                  <h2 className="text-xl text-ink">Program requirements</h2>
+                <div className="space-y-4 border-t border-paper-edge pt-6">
+                  <div>
+                    <p className="meta text-accent">03</p>
+                    <h2 className="mt-1 text-xl text-ink">Program requirements</h2>
+                  </div>
                   {questions.map((question) => {
                     const fieldId = `question-${question.id}`;
                     const options = parseSelectOptions(question.options);
@@ -596,11 +613,14 @@ export function RegisterPage() {
                 <section
                   aria-labelledby="payment-section-heading"
                   aria-describedby="payment-section-note"
-                  className="space-y-4 border-t border-paper-edge pt-5"
+                  className="space-y-4 border-t border-paper-edge pt-6"
                 >
-                  <h2 id="payment-section-heading" className="text-xl text-ink">
-                    Pay before you submit
-                  </h2>
+                  <div>
+                    <p className="meta text-accent">04</p>
+                    <h2 id="payment-section-heading" className="mt-1 text-xl text-ink">
+                      Pay before you submit
+                    </h2>
+                  </div>
                   {program.paymentQrDataUrl ? (
                     <div className="flex flex-col items-center gap-2">
                       <button
@@ -731,9 +751,9 @@ export function RegisterPage() {
                 </section>
               )}
 
-              <div className="flex flex-col-reverse gap-3 border-t border-paper-edge pt-5 sm:flex-row sm:justify-end">
-                <Link to="/programs" className="inline-flex min-h-11 items-center justify-center rounded-control border border-paper-edge px-5 py-2.5 font-medium text-ink transition-colors hover:bg-paper-deep active:bg-paper-edge">Cancel</Link>
-                <button type="submit" disabled={submitting || proofStatus === 'uploading'} className="flex min-h-11 items-center justify-center gap-2 rounded-control bg-burgundy px-6 py-2.5 font-medium text-white transition-colors hover:bg-burgundy-deep active:bg-burgundy-deep disabled:opacity-60">{submitting ? 'Submitting...' : 'Submit registration'}</button>
+              <div className="flex flex-col-reverse gap-3 border-t border-paper-edge pt-6 sm:flex-row sm:justify-end">
+                <Link to="/programs" className="btn-secondary">Cancel</Link>
+                <button type="submit" disabled={submitting || proofStatus === 'uploading'} className="btn-primary disabled:opacity-60">{submitting ? 'Submitting...' : 'Submit registration'}</button>
               </div>
               {PAYMENT_PROOF_ENABLED && program.paymentRequired && proofStatus === 'uploading' && (
                 <p role="status" aria-live="polite" className="text-right text-sm text-ink-mute">
