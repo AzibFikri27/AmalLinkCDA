@@ -377,7 +377,9 @@ export function RegisterPage() {
       // here (rather than in an effect) also keeps the target out of the
       // layout effect's observer.
       formReveal.revealNow();
-      window.scrollTo({ top: 0 });
+      // `auto` resolves to smooth now that html scrolls smoothly, so the reset
+      // has to be explicitly instant: it must not glide against the panel.
+      window.scrollTo({ top: 0, behavior: 'instant' });
     } catch (error) {
       setSubmitError(
         error instanceof Error ? error.message : 'Registration could not be completed. Please try again.'

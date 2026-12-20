@@ -71,6 +71,11 @@
     /* Light theme only: paper is part of the brand. Adding a toggle means both modes must pass contrast (R-34). */
     background: var(--color-paper);
     color-scheme: light;
+    /* Hash jumps (the skip link) glide; the reduced-motion block below forces
+       this back to auto. scroll-padding-top clears the 80px sticky header so
+       #main-content lands below it rather than under it. */
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
   }
 
   body {
@@ -81,6 +86,9 @@
     font-family: var(--font-sans);
     line-height: 1.65;
     -webkit-font-smoothing: antialiased;
+    /* No iOS rubber-band past the ends: the bounce reads as an unloaded page.
+       Pull-to-refresh goes with it, which is fine for the standalone PWA. */
+    overscroll-behavior-y: none;
   }
 
   h1, h2, h3 {

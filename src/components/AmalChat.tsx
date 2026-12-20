@@ -45,7 +45,12 @@ export function AmalChat() {
   const scrollToBottom = () => {
     const container = scrollContainerRef.current;
     if (!container) return;
-    container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+    // The CSS reduced-motion block cannot reach a programmatic behaviour, so
+    // the match is made here or this glide would still run for those users.
+    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? 'auto'
+      : 'smooth';
+    container.scrollTo({ top: container.scrollHeight, behavior });
   };
 
   useEffect(() => {

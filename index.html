@@ -2,7 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Zoom is locked on purpose: the installed PWA must not pinch, double-tap or focus-zoom. This fails WCAG 2.2 SC 1.4.4, and OS/browser zoom is the only remaining escape. viewport-fit=cover makes the existing env(safe-area-inset-*) paddings resolve on notched devices. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#faf6ef" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
