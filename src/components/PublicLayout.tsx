@@ -47,9 +47,10 @@ export function PublicLayout({ children }: { children: ReactNode }) {
         <AppStatus />
       </header>
 
-      <main id="main-content" tabIndex={-1} className="flex-1 pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-0">{children}</main>
+      <main id="main-content" tabIndex={-1} className="flex-1">{children}</main>
 
-      <footer className="surface-dark relative overflow-hidden border-t border-on-dark/15">
+      {/* The bottom-nav clearance belongs on the footer, not main: main's padding ended before the footer, so the fixed bar covered the footer's last links. */}
+      <footer className="surface-dark relative overflow-hidden border-t border-on-dark/15 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
         <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-16 hidden text-on-dark/10 md:block">
           <ThreeNodeMotif variant="backdrop" size={280} />
         </div>
